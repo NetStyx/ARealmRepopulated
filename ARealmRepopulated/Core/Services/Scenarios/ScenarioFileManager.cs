@@ -28,9 +28,6 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
     public event ScenarioFileChangedDelegate? OnScenarioFileChanged;
     public event ScenarioFileChangedDelegate? OnScenarioFileRemoved;
 
-    public delegate void CharacterUnlinkedDelegate(Guid characterId);
-    public event CharacterUnlinkedDelegate? OnCharacterUnlinked;
-
     public string ScenarioPath => Path.Combine(pluginInterface.GetPluginConfigDirectory(), "Scenarios");
     public void StartMonitoring() {
 
@@ -154,7 +151,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
             if (JsonSerializer.Deserialize<ScenarioData>(jsonString, JsonOptions.ArrpDefaults) is not { } scenario)
                 return null;
 
-            characterFileManager.ApplyCharacters(scenario, fileInfo.Name);
+            ApplyCharacters(scenario, fileInfo.Name);
             return scenario;
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             log.Warning("Could not read scenario file {FileName}: {IoError}", [fileInfo.Name, ex.Message]);
@@ -227,15 +224,11 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         return fileInfo;
     }
 
-    public void UnlinkCharacter(Guid characterId) {
-        foreach (var file in GetScenarioFiles().Where(f => f.MetaData.CharacterIds.Contains(characterId))) {
-            if (LoadScenarioFile(file) is not { } scenario)
-                continue;
-
-            scenario.Npcs.Where(n => n.CharacterId == characterId).ToList().ForEach(n => n.CharacterId = null);
-            StoreScenarioFile(scenario, file.FilePath);
+    public void ApplyCharacters(ScenarioData scenario, string scenarioName) {
+        var characters = characterFileManager.GetCharacters().ToDictionary(c => c.Id);
+        foreach (var missingId in scenario.ApplyCharacters(characters).Distinct()) {
+            log.Warning("Scenario {ScenarioName} links to character {CharacterId}, which does not exist", [scenarioName, missingId]);
         }
-        OnCharacterUnlinked?.Invoke(characterId);
     }
 
     public void RemoveScenarioFile(string filePath) {

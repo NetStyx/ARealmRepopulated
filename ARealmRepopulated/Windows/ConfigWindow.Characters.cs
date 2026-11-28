@@ -196,9 +196,7 @@ public partial class ConfigWindow {
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
         if (ImGui.Button(loc["ListWnd_Characters_Popup_Delete_Accept"], new Vector2(120, 0))) {
-            _fileManager.UnlinkCharacter(character.Id);
-            windowSystem.Windows.OfType<CharacterEditorWindow>().Where(w => w.IsEditing(character.Id)).ToList().ForEach(w => w.IsOpen = false);
-            _characterFileManager.Remove(character.Id);
+            _characterLinkService.Delete(character.Id);
             ImGui.CloseCurrentPopup();
         }
         ImGui.SetItemDefaultFocus();

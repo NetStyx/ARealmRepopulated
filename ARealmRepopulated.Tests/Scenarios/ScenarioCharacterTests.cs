@@ -76,12 +76,13 @@ public class ScenarioCharacterTests {
     [Fact]
     public void ResolveDefinition_MissingCharacter_ShowsTheDefaultUntilUnlinked() {
         using var characters = new CharacterFileManager(null!, NullPluginLog.Instance, null!);
+        var links = new CharacterLinkService(null!, characters);
         var npc = new ScenarioNpcData { CharacterId = Guid.NewGuid(), Name = "Bramblefox" };
 
-        characters.ResolveDefinition(npc).Name.ShouldBeEmpty();
+        links.ResolveDefinition(npc).Name.ShouldBeEmpty();
         npc.Name.ShouldBe("Bramblefox");
 
         npc.CharacterId = null;
-        characters.ResolveDefinition(npc).ShouldBeSameAs(npc);
+        links.ResolveDefinition(npc).ShouldBeSameAs(npc);
     }
 }

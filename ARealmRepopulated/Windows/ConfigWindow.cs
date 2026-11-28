@@ -38,6 +38,7 @@ public partial class ConfigWindow(
     ScenarioFileManager _fileManager,
     ScenarioOrchestrator _orchestrator,
     CharacterFileManager _characterFileManager,
+    CharacterLinkService _characterLinkService,
     DebugOverlay _debugOverlay,
     OnboardingWindow onboardingWindow,
     WindowSystem windowSystem,

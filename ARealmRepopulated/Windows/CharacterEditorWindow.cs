@@ -23,6 +23,7 @@ namespace ARealmRepopulated.Windows;
 public class CharacterEditorWindow(
     CharacterFileManager characterFileManager,
     ScenarioFileManager scenarioFileManager,
+    CharacterLinkService characterLinkService,
     ArrpGuiCharacterEditor characterEditor,
     NpcActorPreview appearancePreview,
     ArrpCharacterCreationData characterCreationData,
@@ -59,7 +60,16 @@ public class CharacterEditorWindow(
         this.WindowName = $"Character Editor###{UniqueWindowId}";
 
         this.OnWindowClosed += appearancePreview.Hide;
-        this.OnWindowSafeToRemove += appearancePreview.Dispose;
+        this.OnWindowSafeToRemove += () => {
+            appearancePreview.Dispose();
+            characterLinkService.OnCharacterDeleted -= CharacterLinkService_CharacterDeleted;
+        };
+        characterLinkService.OnCharacterDeleted += CharacterLinkService_CharacterDeleted;
+    }
+
+    private void CharacterLinkService_CharacterDeleted(Guid characterId) {
+        if (IsEditing(characterId))
+            IsOpen = false;
     }
 
     public void CreateCharacter() {

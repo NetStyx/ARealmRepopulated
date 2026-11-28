@@ -33,6 +33,7 @@ public partial class ScenarioEditorWindow(
     DebugOverlay debugOverlay,
     ScenarioFileManager scenarioFileManager,
     CharacterFileManager characterFileManager,
+    CharacterLinkService characterLinkService,
     IServiceProvider serviceProvider,
     WindowSystem windowSystem,
     ArrpAnimationData animationData,
@@ -94,13 +95,13 @@ public partial class ScenarioEditorWindow(
             debugOverlay.RemoveEditor(this);
             appearancePreview.Hide();
         };
-        this.OnWindowSafeToRemove += appearancePreview.Dispose;
         this.OnWindowSafeToRemove += () => {
+            appearancePreview.Dispose();
             characterFileManager.OnCharacterChanged -= CharacterFileManager_CharacterChanged;
-            scenarioFileManager.OnCharacterUnlinked -= ScenarioFileManager_CharacterUnlinked;
+            characterLinkService.OnCharacterDeleted -= CharacterLinkService_CharacterDeleted;
         };
         characterFileManager.OnCharacterChanged += CharacterFileManager_CharacterChanged;
-        scenarioFileManager.OnCharacterUnlinked += ScenarioFileManager_CharacterUnlinked;
+        characterLinkService.OnCharacterDeleted += CharacterLinkService_CharacterDeleted;
 
         _actionUiRegistry.Register<ScenarioNpcWaitingAction>(
             shortName: (a) => loc["ScenarioEditor_ActorData_Actions_AWaiting_Short"],

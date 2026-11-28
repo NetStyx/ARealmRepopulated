@@ -1,7 +1,6 @@
 using ARealmRepopulated.Core.Files;
 using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Data.Characters;
-using ARealmRepopulated.Data.Scenarios;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using System.IO;
@@ -14,9 +13,6 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
     private readonly FileSystemWatcherDebouncer _fileSystemWatcher = new();
     private readonly Dictionary<Guid, CharacterFile> _characters = [];
     private readonly Lock _charactersLock = new();
-    private readonly CharacterData _missingCharacterTemplate = new();
-
-    private CharacterData MissingCharacter => _missingCharacterTemplate.Copy();
 
     public delegate void CharacterChangedDelegate(Guid characterId);
     public event CharacterChangedDelegate? OnCharacterChanged;
@@ -58,20 +54,6 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
     public CharacterData? GetCharacter(Guid characterId) {
         using var _ = _charactersLock.EnterScope();
         return _characters.TryGetValue(characterId, out var file) ? file.Character : null;
-    }
-
-    public ICharacterDefinition ResolveDefinition(ScenarioNpcData npc)
-        => npc.CharacterId is { } id && !Contains(id) ? MissingCharacter : npc;
-
-    public void ApplyCharacters(ScenarioData scenario, string scenarioName) {
-        Dictionary<Guid, CharacterData> characters;
-        using (_charactersLock.EnterScope()) {
-            characters = _characters.ToDictionary(e => e.Key, e => e.Value.Character);
-        }
-
-        foreach (var missingId in scenario.ApplyCharacters(characters).Distinct()) {
-            log.Warning("Scenario {ScenarioName} links to character {CharacterId}, which does not exist", [scenarioName, missingId]);
-        }
     }
 
     public void Save(CharacterData character) {

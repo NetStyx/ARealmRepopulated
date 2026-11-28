@@ -24,6 +24,7 @@ public unsafe class ScenarioOrchestrator(
     ArrpTranslation loc,
     ScenarioFileManager fileManager,
     CharacterFileManager characterFileManager,
+    CharacterLinkService characterLinkService,
     PluginConfig config,
     NpcServices npcServices,
     ArrpEventService eventService,
@@ -176,7 +177,7 @@ public unsafe class ScenarioOrchestrator(
         var scenarioNpcIndex = 0;
         foreach (var scenarioNpc in data.Npcs) {
 
-            var definition = characterFileManager.ResolveDefinition(scenarioNpc);
+            var definition = characterLinkService.ResolveDefinition(scenarioNpc);
             var spawnOptions = scenarioNpc.ToSpawnOptions(definition, (Character*)objectTable.LocalPlayer!.Address);
             if (!npcServices.TrySpawnNpc(spawnOptions, out var npc)) {
                 // the actors spawned up until now are orphaned
