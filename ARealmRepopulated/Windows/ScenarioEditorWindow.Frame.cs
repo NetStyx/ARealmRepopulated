@@ -2,6 +2,7 @@ using ARealmRepopulated.Configuration;
 using ARealmRepopulated.Core.ArrpGui.Components;
 using ARealmRepopulated.Core.ArrpGui.Style;
 using ARealmRepopulated.Core.Files;
+using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Core.l10n;
 using ARealmRepopulated.Core.Native;
 using ARealmRepopulated.Core.Services.Characters;
@@ -697,7 +698,7 @@ public partial class ScenarioEditorWindow(
         => items.Count == 0 ? null : items[Math.Min(removedIndex, items.Count - 1)];
 
     private static T? CloneScenarioObject<T>(T source) where T : class
-        => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(source, ScenarioFileManager.ScenarioLoadSerializerOptions), ScenarioFileManager.ScenarioLoadSerializerOptions);
+        => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(source, JsonOptions.ArrpDefaults), JsonOptions.ArrpDefaults);
 
     private void SaveScenario() {
         foreach (var character in _unsavedCharacters.Where(c => ScenarioObject.Npcs.Any(n => n.CharacterId == c.Id))) {

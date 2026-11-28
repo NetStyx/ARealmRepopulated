@@ -1,5 +1,5 @@
 using ARealmRepopulated.Core.Files;
-using ARealmRepopulated.Core.Services.Scenarios;
+using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Data.Characters;
 using ARealmRepopulated.Data.Scenarios;
 using Dalamud.Plugin;
@@ -107,14 +107,14 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         }
 
         log.Info($"Storing character file '{filePath}'");
-        File.WriteAllText(filePath, JsonSerializer.Serialize(character, ScenarioFileManager.ScenarioLoadSerializerOptions));
+        File.WriteAllText(filePath, JsonSerializer.Serialize(character, JsonOptions.ArrpDefaults));
     }
 
     private CharacterData? TryReadCharacterFile(string filePath) {
         try {
             var fileInfo = new FileInfo(filePath);
             fileInfo.WaitForAccessibility();
-            return JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), ScenarioFileManager.ScenarioLoadSerializerOptions);
+            return JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), JsonOptions.ArrpDefaults);
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) {
             log.Warning("Could not read character file {FileName}: {Error}", [Path.GetFileName(filePath), ex.Message]);
         }

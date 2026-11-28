@@ -1,3 +1,4 @@
+using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Scenarios;
 using ARealmRepopulated.Infrastructure;
@@ -21,13 +22,13 @@ public class ScenarioFileTests {
     [InlineData("v3-b9d6d283-0483-490b-b7b3-7e9d06d90f85.json")]
     [InlineData("v4-6695e0ff-11d2-4368-97c7-fb881150c0c3.json")]
     [InlineData("v5-53fbf0cd-181a-47eb-9155-fa4503fb58c5.json")]
-    public void OlderScenarioFile_LoadsAfterMigration(string fileName) {        
+    public void OlderScenarioFile_LoadsAfterMigration(string fileName) {
         var services = new ServiceCollection().AddSingleton<ArrpModelData>(new TestArrpModelData(64, 1f)).BuildServiceProvider();
         var migrator = new ScenarioMigrator(services, NullPluginLog.Instance);
         migrator.Initialize();
 
         var migration = migrator.Migrate(TestHelper.ReadEmbeddedResource(fileName));
-        var scenario = migration?.Scenario.Deserialize<ScenarioData>(ScenarioFileManager.ScenarioLoadSerializerOptions);
+        var scenario = migration?.Scenario.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults);
 
         migration.ShouldNotBeNull();
         migration.WasUpgraded.ShouldBeTrue();
@@ -67,7 +68,7 @@ public class ScenarioFileTests {
         npc.Actions.Add(new ScenarioNpcMovementAction { TargetPosition = Vector3.One, Speed = NpcSpeed.Walking });
         scenario.Npcs.Add(npc);
 
-        var json = JsonSerializer.Serialize(scenario, ScenarioFileManager.ScenarioLoadSerializerOptions);
+        var json = JsonSerializer.Serialize(scenario, JsonOptions.ArrpDefaults);
 
         // walking and running stay byte-identical to what older versions of the plugin wrote,
         // which is why adding a custom speed needs no scenario migration

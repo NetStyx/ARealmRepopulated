@@ -9,8 +9,6 @@ using Dalamud.Plugin.Services;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 
 namespace ARealmRepopulated.Core.Services.Scenarios;
@@ -22,7 +20,6 @@ public sealed record ScenarioFileData(string FileName, string FilePath, Scenario
 public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPluginLog log, IFramework dalamudFramework, ScenarioMigrator migrator, CharacterFileManager characterFileManager) : IDisposable {
     private readonly FileSystemWatcherDebouncer _fileSystemWatcher = new();
     public static readonly JsonSerializerOptions ScenarioMetaSerializerOptions = new() { };
-    public static readonly JsonSerializerOptions ScenarioLoadSerializerOptions = new() { Converters = { new Vector3Converter(), new Vector4Converter(), new JsonStringEnumConverter() }, TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NullStringModifier.Instance, DefaultValueModifier.Instance } } };
 
     private readonly Lock _filesLock = new();
     private readonly List<ScenarioFileData> _currentFiles = [];
@@ -154,7 +151,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         log.Debug($"Reading scenario file {fileInfo.Name}");
         try {
             var jsonString = File.ReadAllText(fileInfo.FullName);
-            if (JsonSerializer.Deserialize<ScenarioData>(jsonString, ScenarioLoadSerializerOptions) is not { } scenario)
+            if (JsonSerializer.Deserialize<ScenarioData>(jsonString, JsonOptions.ArrpDefaults) is not { } scenario)
                 return null;
 
             characterFileManager.ApplyCharacters(scenario, fileInfo.Name);
@@ -178,9 +175,9 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
             var scenarioJson = root[nameof(ScenarioExportData.Scenario)] as JsonObject;
             migrator.Migrate(scenarioJson ?? root);
             if (scenarioJson != null)
-                return root.Deserialize<ScenarioExportData>(ScenarioLoadSerializerOptions);
+                return root.Deserialize<ScenarioExportData>(JsonOptions.ArrpDefaults);
 
-            return root.Deserialize<ScenarioData>(ScenarioLoadSerializerOptions) is { } scenario ? new ScenarioExportData { Scenario = scenario } : null;
+            return root.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults) is { } scenario ? new ScenarioExportData { Scenario = scenario } : null;
         } catch (FormatException fex) {
             log.Warning("Could not import scenario from base64 data. Invalid base64 format: {Base64Error}", [fex.Message]);
         } catch (JsonException jex) {
@@ -202,7 +199,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
             })
             .ToList();
 
-        var json = JsonSerializer.Serialize(new ScenarioExportData { Scenario = data, Characters = characters }, ScenarioLoadSerializerOptions);
+        var json = JsonSerializer.Serialize(new ScenarioExportData { Scenario = data, Characters = characters }, JsonOptions.ArrpDefaults);
         return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json));
     }
 
@@ -216,7 +213,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
             Directory.CreateDirectory(directory!);
         }
         log.Info($"Storing scenario file '{filePath}'");
-        var jsonString = JsonSerializer.Serialize(scenarioData, ScenarioLoadSerializerOptions);
+        var jsonString = JsonSerializer.Serialize(scenarioData, JsonOptions.ArrpDefaults);
         File.WriteAllText(filePath, jsonString);
 
         var fileInfo = new FileInfo(filePath);

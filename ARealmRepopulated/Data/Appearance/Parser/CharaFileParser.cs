@@ -48,16 +48,11 @@ public class CharaFileParser(IPluginLog log, ArrpModelData modelData) : IAppeara
 
 public static class CharaFileReader {
 
-    private static JsonSerializerOptions JsonOptions => new(JsonSerializerDefaults.Web) {
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
-
     public static NpcAppearanceData Read(string rawData, ArrpModelData modelData) {
 
         JsonObject? json;
         try {
-            json = JsonSerializer.Deserialize<JsonObject>(rawData, JsonOptions);
+            json = JsonSerializer.Deserialize<JsonObject>(rawData, JsonOptions.CharaFileDefaults);
         } catch (JsonException ex) {
             throw new InvalidDataException("the file does not contain readable JSON", ex);
         }
