@@ -232,17 +232,11 @@ You can disable this option if you do not plan on editing the scenarios.</value>
   <data name="ScenarioEditor_BaseData_Input_LoopingDelay" xml:space="preserve">
     <value>Enable to restart the scenario automatically after it completes. Set the delay between the end of one run and the start of the next.</value>
   </data>
-  <data name="ScenarioEditor_BaseData_Action_Import_Desc" xml:space="preserve">
+  <data name="ListWnd_Scenario_Action_Import_Desc" xml:space="preserve">
     <value>Import from clipboard</value>
   </data>
-  <data name="ScenarioEditor_BaseData_Action_Export_Desc" xml:space="preserve">
+  <data name="ListWnd_Scenario_Action_Export_Desc" xml:space="preserve">
     <value>Export to clipboard</value>
-  </data>
-  <data name="ScenarioEditor_BaseData_Action_Import_Success" xml:space="preserve">
-    <value>Import success!</value>
-  </data>
-  <data name="ScenarioEditor_BaseData_Action_Import_Failed" xml:space="preserve">
-    <value>Import failed!</value>
   </data>
   <data name="ScenarioEditor_BaseData_Action_Apply" xml:space="preserve">
     <value>Apply</value>
@@ -1008,6 +1002,9 @@ This might impact performance. Ensure that the actions are valid for the actor o
   <data name="Notification_Scenario_LoopingTooFast" xml:space="preserve">
     <value>Issues with scenario "{0}" detected.</value>
   </data>
+  <data name="Notification_Scenario_ImportFailed" xml:space="preserve">
+    <value>The clipboard does not hold a scenario that can be imported.</value>
+  </data>
   <data name="ListWnd_Scenario_Group_Broken" xml:space="preserve">
     <value>Broken files</value>
   </data>
@@ -1381,12 +1378,6 @@ This might impact performance. Ensure that the actions are valid for the actor o
   </data>
   <data name="ScenarioEditor_ActorData_Character_Missing_Desc" xml:space="preserve">
     <value>This actor is linked to a character that no longer exists. It spawns with the default look until you pick another character or unlink it.</value>
-  </data>
-  <data name="ListWnd_Characters_IntegrationName" xml:space="preserve">
-    <value>Other plugins know this character as '{0}'.</value>
-  </data>
-  <data name="ListWnd_Characters_IntegrationName_External" xml:space="preserve">
-    <value>Its look is left to other plugins.</value>
   </data>
   <data name="CharacterEditor_Input_Group" xml:space="preserve">
     <value>Group</value>

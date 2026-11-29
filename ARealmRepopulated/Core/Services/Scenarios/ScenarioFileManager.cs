@@ -163,7 +163,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         return null;
     }
 
-    public ScenarioExportData? ImportBase64Scenario(string base64Data) {
+    public ScenarioExportData? DecodeExportString(string base64Data) {
         try {
             var jsonString = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64Data));
             if (JsonNode.Parse(jsonString) is not JsonObject root)
@@ -185,18 +185,8 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         return null;
     }
 
-    public string ExportBase64Scenario(ScenarioData data) {
-        var characters = data.Npcs
-            .Select(n => n.CharacterId).OfType<Guid>().Distinct()
-            .Select(characterFileManager.GetCharacter).OfType<CharacterData>()
-            .Select(c => {
-                var exported = c.Copy();
-                exported.Group = "";
-                return exported;
-            })
-            .ToList();
-
-        var json = JsonSerializer.Serialize(new ScenarioExportData { Scenario = data, Characters = characters }, JsonOptions.ArrpDefaults);
+    public static string EncodeExportString(ScenarioExportData data) {
+        var json = JsonSerializer.Serialize(data, JsonOptions.ArrpDefaults);
         return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json));
     }
 

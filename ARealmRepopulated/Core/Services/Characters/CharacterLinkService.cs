@@ -29,4 +29,33 @@ public class CharacterLinkService(ScenarioFileManager scenarioFileManager, Chara
         OnCharacterDeleted?.Invoke(characterId);
         characterFileManager.Remove(characterId);
     }
+
+    public bool Import(string exportString) {
+        if (string.IsNullOrWhiteSpace(exportString) || scenarioFileManager.DecodeExportString(exportString) is not { } imported)
+            return false;
+
+        foreach (var character in imported.Characters.Where(c => c.ReplacesLocal(characterFileManager.GetCharacter(c.Id))))
+            characterFileManager.Adopt(character);
+
+        scenarioFileManager.ApplyCharacters(imported.Scenario, imported.Scenario.Title);
+        scenarioFileManager.StoreScenarioFile(imported.Scenario);
+        return true;
+    }
+
+    public string? Export(ScenarioFileData file) {
+        if (scenarioFileManager.LoadScenarioFile(file) is not { } scenario)
+            return null;
+
+        var characters = scenario.Npcs
+            .Select(n => n.CharacterId).OfType<Guid>().Distinct()
+            .Select(characterFileManager.GetCharacter).OfType<CharacterData>()
+            .Select(c => {
+                var exported = c.Copy();
+                exported.Group = "";
+                return exported;
+            })
+            .ToList();
+
+        return ScenarioFileManager.EncodeExportString(new ScenarioExportData { Scenario = scenario, Characters = characters });
+    }
 }

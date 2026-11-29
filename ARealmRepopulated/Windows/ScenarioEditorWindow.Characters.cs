@@ -102,13 +102,4 @@ public partial class ScenarioEditorWindow {
             }
         }
     }
-
-    private void Import(ScenarioExportData importedScenario) {
-        foreach (var character in importedScenario.Characters.Where(c => c.ReplacesLocal(characterFileManager.GetCharacter(c.Id))))
-            characterFileManager.Adopt(character);
-
-        scenarioFileManager.ApplyCharacters(importedScenario.Scenario, importedScenario.Scenario.Title);
-        InitScenarioStructures(importedScenario.Scenario, _scenarioFilePath);
-        _importState.SetResult(true);
-    }
 }

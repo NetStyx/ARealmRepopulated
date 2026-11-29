@@ -231,16 +231,10 @@
   <data name="ScenarioEditor_BaseData_Input_LoopingDelay" xml:space="preserve">
     <value>a</value>
   </data>
-  <data name="ScenarioEditor_BaseData_Action_Import_Desc" xml:space="preserve">
+  <data name="ListWnd_Scenario_Action_Import_Desc" xml:space="preserve">
     <value>a</value>
   </data>
-  <data name="ScenarioEditor_BaseData_Action_Export_Desc" xml:space="preserve">
-    <value>a</value>
-  </data>
-  <data name="ScenarioEditor_BaseData_Action_Import_Success" xml:space="preserve">
-    <value>a</value>
-  </data>
-  <data name="ScenarioEditor_BaseData_Action_Import_Failed" xml:space="preserve">
+  <data name="ListWnd_Scenario_Action_Export_Desc" xml:space="preserve">
     <value>a</value>
   </data>
   <data name="ScenarioEditor_BaseData_Action_Apply" xml:space="preserve">
@@ -999,6 +993,9 @@
   <data name="Notification_Scenario_LoopingTooFast" xml:space="preserve">
     <value>a</value>
   </data>
+  <data name="Notification_Scenario_ImportFailed" xml:space="preserve">
+    <value>a</value>
+  </data>
   <data name="ListWnd_Scenario_Group_Broken" xml:space="preserve">
     <value>a</value>
   </data>
@@ -1369,12 +1366,6 @@
     <value>a</value>
   </data>
   <data name="ScenarioEditor_ActorData_Character_Missing_Desc" xml:space="preserve">
-    <value>a</value>
-  </data>
-  <data name="ListWnd_Characters_IntegrationName" xml:space="preserve">
-    <value>a</value>
-  </data>
-  <data name="ListWnd_Characters_IntegrationName_External" xml:space="preserve">
     <value>a</value>
   </data>
   <data name="CharacterEditor_Input_Group" xml:space="preserve">

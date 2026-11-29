@@ -52,7 +52,7 @@ public class ScenarioFileTests {
         using var fileManager = new ScenarioFileManager(null!, NullPluginLog.Instance, null!, migrator, null!);
         var exportString = Convert.ToBase64String(Encoding.UTF8.GetBytes(TestHelper.ReadEmbeddedResource(fileName)));
 
-        var scenario = fileManager.ImportBase64Scenario(exportString)?.Scenario;
+        var scenario = fileManager.DecodeExportString(exportString)?.Scenario;
 
         scenario.ShouldNotBeNull();
         scenario.Version.ShouldBe(ScenarioMigrator.CurrentScenarioVersion);
