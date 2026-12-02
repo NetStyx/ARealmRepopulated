@@ -5,7 +5,7 @@
         <Name>A Realm Repopulated</Name>
         <InternalName>ARealmRepopulated</InternalName>
         <Version>0.1.16.0</Version>
-        <MinimumDalamudVersion>15.0.2.0</MinimumDalamudVersion>
+        <MinimumDalamudVersion>15.0.4.2</MinimumDalamudVersion>
         <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
         <Punchline>The realm, now with more realm in it</Punchline>
         <Description>This plugin aims to give players the ability to add more flavor npcs to the common areas of the game.</Description>
