@@ -14,6 +14,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Colors;
 using Dalamud.Interface.Components;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
@@ -32,12 +33,14 @@ public partial class ConfigWindow(
     IPluginLog log,
     IClientState state,
     IObjectTable objectTable,
+    INotificationManager notificationManager,
     ChangelogService changelogService,
     ArrpTranslation loc,
     PluginConfig _config,
     ScenarioFileManager _fileManager,
     ScenarioOrchestrator _orchestrator,
     CharacterFileManager _characterFileManager,
+    CharacterLinkService _characterLinkService,
     DebugOverlay _debugOverlay,
     OnboardingWindow onboardingWindow,
     WindowSystem windowSystem,
@@ -354,6 +357,9 @@ public partial class ConfigWindow(
 
     private string _searchScenarioText = string.Empty;
     private bool _displayCurrentLocationOnly = true;
+    private readonly TransferState _exportState = new() { DefaultIcon = FontAwesomeIcon.Upload };
+    private readonly TransferState _importState = new() { DefaultIcon = FontAwesomeIcon.Download };
+    private string? _exportedFilePath;
     private void ScenarioTab() {
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalHeaderSpacing);
@@ -419,6 +425,22 @@ public partial class ConfigWindow(
 
                 if (ImGui.IsItemHovered())
                     ImGui.SetTooltip(loc["ListWnd_Scenario_Action_Add_Desc"]);
+
+                ImGui.SameLine(0, 5);
+                _importState.CheckState(out var importIcon, out var importColor);
+                if (ImGuiComponents.IconButton("##scenarioImportButton", importIcon, importColor, size: new Vector2(25, 0))) {
+                    var imported = _characterLinkService.Import(ImGui.GetClipboardText());
+                    _importState.SetResult(imported);
+                    if (!imported) {
+                        notificationManager.AddNotification(new Notification {
+                            Type = NotificationType.Warning,
+                            Content = loc["Notification_Scenario_ImportFailed"]
+                        });
+                    }
+                }
+
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip(loc["ListWnd_Scenario_Action_Import_Desc"]);
 
                 ImGui.SameLine(0, 5);
                 if (ImGuiComponents.IconButton(FontAwesomeIcon.FolderOpen)) {
@@ -597,6 +619,22 @@ public partial class ConfigWindow(
         }
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(loc["ListWnd_Scenario_Action_EditScenario_Desc"]);
+
+        ImGui.SameLine(0, 5);
+        using (ImRaii.Disabled(s.IsBroken)) {
+            var exportIcon = _exportState.DefaultIcon;
+            Vector4? exportColor = null;
+            if (_exportedFilePath != null && _exportedFilePath.IsSamePath(s.FilePath))
+                _exportState.CheckState(out exportIcon, out exportColor);
+
+            if (ImGuiComponents.IconButton("##scenarioExportButton", exportIcon, exportColor, size: new Vector2(25, 0)) && _characterLinkService.Export(s) is { } exportString) {
+                ImGui.SetClipboardText(exportString);
+                _exportedFilePath = s.FilePath;
+                _exportState.SetResult(true);
+            }
+        }
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(loc["ListWnd_Scenario_Action_Export_Desc"]);
 
         ImGui.SameLine(0, 5);
         var deletePopupId = $"{loc["ListWnd_Scenario_Popup_DeleteScenario_Title"]}##ConfirmDelete";

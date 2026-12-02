@@ -18,7 +18,7 @@ public partial class ScenarioEditorWindow {
         ScenarioObject.Npcs.Where(n => n.CharacterId == characterId).ToList().ForEach(n => n.CopyCharacterFrom(character));
     }
 
-    private void ScenarioFileManager_CharacterUnlinked(Guid characterId) {
+    private void CharacterLinkService_CharacterDeleted(Guid characterId) {
         ScenarioObject?.Npcs.Where(n => n.CharacterId == characterId).ToList().ForEach(n => n.CharacterId = null);
 
         foreach (var npc in _storedLinks.Where(e => e.Value == characterId).Select(e => e.Key).ToList())
@@ -31,7 +31,7 @@ public partial class ScenarioEditorWindow {
     }
 
     private ICharacterDefinition ResolveDefinition(ScenarioNpcData npc)
-        => _unsavedCharacters.Any(c => c.Id == npc.CharacterId) ? npc : characterFileManager.ResolveDefinition(npc);
+        => _unsavedCharacters.Any(c => c.Id == npc.CharacterId) ? npc : characterLinkService.ResolveDefinition(npc);
 
     private void DrawCharacterLinkSection(ScenarioNpcData npc) {
         var unsavedCharacter = _unsavedCharacters.FirstOrDefault(c => c.Id == npc.CharacterId);
@@ -101,14 +101,5 @@ public partial class ScenarioEditorWindow {
                 npc.CopyCharacterFrom(character);
             }
         }
-    }
-
-    private void Import(ScenarioExportData importedScenario) {
-        foreach (var character in importedScenario.Characters.Where(c => c.ReplacesLocal(characterFileManager.GetCharacter(c.Id))))
-            characterFileManager.Adopt(character);
-
-        characterFileManager.ApplyCharacters(importedScenario.Scenario, importedScenario.Scenario.Title);
-        InitScenarioStructures(importedScenario.Scenario, _scenarioFilePath);
-        _importState.SetResult(true);
     }
 }

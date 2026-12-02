@@ -1,4 +1,4 @@
-using ARealmRepopulated.Core.Services.Scenarios;
+using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Data.Appearance;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Shouldly;
@@ -11,7 +11,7 @@ public class NpcExtendedAppearanceTests {
     public static TheoryData<string> AllSerializerOptions => ["appearance", "scenario"];
 
     private static JsonSerializerOptions OptionsNamed(string name)
-        => name == "scenario" ? ScenarioFileManager.ScenarioLoadSerializerOptions : NpcAppearanceData.SerializerOptions;
+        => name == "scenario" ? JsonOptions.ArrpDefaults : NpcAppearanceData.SerializerOptions;
 
     private static NpcExtendedAppearance Sample => new() {
         SkinColor = new Vector3(0.25f, 0.5f, 0.75f),

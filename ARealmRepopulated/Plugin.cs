@@ -53,6 +53,7 @@ public sealed class Plugin : IDalamudPlugin {
             .AddSingleton<ScenarioOrchestrator>()
             .AddSingleton<ScenarioFileManager>()
             .AddSingleton<CharacterFileManager>()
+            .AddSingleton<CharacterLinkService>()
             .AddSingleton<ScenarioConditionService>()
             .AddSingleton<ScenarioMigrator>()
             .AddSingleton<PluginConfigMigration>()

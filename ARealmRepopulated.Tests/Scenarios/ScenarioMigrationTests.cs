@@ -1,4 +1,4 @@
-using ARealmRepopulated.Core.Services.Scenarios;
+using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Core.Services.Scenarios.Migrations;
 using ARealmRepopulated.Data.Appearance;
 using ARealmRepopulated.Data.Scenarios;
@@ -126,7 +126,7 @@ public class ScenarioMigrationTests {
 
         new V6ScenarioMigration().Upgrade(jsonObject);
 
-        var scenario = jsonObject.Deserialize<ScenarioData>(ScenarioFileManager.ScenarioLoadSerializerOptions);
+        var scenario = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults);
         var time = scenario.ShouldNotBeNull().Conditions.ShouldHaveSingleItem().ShouldBeOfType<ScenarioEorzeaTimeCondition>();
         time.Start.ShouldBe(new TimeOnly(20, 0));
         time.End.ShouldBe(TimeOnly.MinValue);
@@ -147,7 +147,7 @@ public class ScenarioMigrationTests {
 
         new V6ScenarioMigration().Upgrade(jsonObject);
 
-        var scenario = jsonObject.Deserialize<ScenarioData>(ScenarioFileManager.ScenarioLoadSerializerOptions).ShouldNotBeNull();
+        var scenario = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults).ShouldNotBeNull();
         scenario.Conditions.Count.ShouldBe(3);
         scenario.Conditions[0].ShouldBeOfType<ScenarioEorzeaTimeCondition>().Start.ShouldBe(new TimeOnly(18, 0));
         scenario.Conditions[1].ShouldBeOfType<ScenarioWeatherCondition>();
@@ -162,7 +162,7 @@ public class ScenarioMigrationTests {
         new V7ScenarioMigration().Upgrade(jsonObject);
 
         AppearancesOf(jsonObject).ShouldAllBe(a => !a.ContainsKey("Lipstick"));
-        var scenario = jsonObject.Deserialize<ScenarioData>(ScenarioFileManager.ScenarioLoadSerializerOptions).ShouldNotBeNull();
+        var scenario = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults).ShouldNotBeNull();
         scenario.Npcs.Select(n => n.Appearance.Mouth.GetValueOrDefault()).ShouldBe(before);
     }
 

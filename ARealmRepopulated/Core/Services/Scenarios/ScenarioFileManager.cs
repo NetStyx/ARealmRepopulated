@@ -9,8 +9,6 @@ using Dalamud.Plugin.Services;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 
 namespace ARealmRepopulated.Core.Services.Scenarios;
@@ -22,7 +20,6 @@ public sealed record ScenarioFileData(string FileName, string FilePath, Scenario
 public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPluginLog log, IFramework dalamudFramework, ScenarioMigrator migrator, CharacterFileManager characterFileManager) : IDisposable {
     private readonly FileSystemWatcherDebouncer _fileSystemWatcher = new();
     public static readonly JsonSerializerOptions ScenarioMetaSerializerOptions = new() { };
-    public static readonly JsonSerializerOptions ScenarioLoadSerializerOptions = new() { Converters = { new Vector3Converter(), new Vector4Converter(), new JsonStringEnumConverter() }, TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NullStringModifier.Instance, DefaultValueModifier.Instance } } };
 
     private readonly Lock _filesLock = new();
     private readonly List<ScenarioFileData> _currentFiles = [];
@@ -30,9 +27,6 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
     public delegate void ScenarioFileChangedDelegate(ScenarioFileData metaData);
     public event ScenarioFileChangedDelegate? OnScenarioFileChanged;
     public event ScenarioFileChangedDelegate? OnScenarioFileRemoved;
-
-    public delegate void CharacterUnlinkedDelegate(Guid characterId);
-    public event CharacterUnlinkedDelegate? OnCharacterUnlinked;
 
     public string ScenarioPath => Path.Combine(pluginInterface.GetPluginConfigDirectory(), "Scenarios");
     public void StartMonitoring() {
@@ -154,10 +148,10 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         log.Debug($"Reading scenario file {fileInfo.Name}");
         try {
             var jsonString = File.ReadAllText(fileInfo.FullName);
-            if (JsonSerializer.Deserialize<ScenarioData>(jsonString, ScenarioLoadSerializerOptions) is not { } scenario)
+            if (JsonSerializer.Deserialize<ScenarioData>(jsonString, JsonOptions.ArrpDefaults) is not { } scenario)
                 return null;
 
-            characterFileManager.ApplyCharacters(scenario, fileInfo.Name);
+            ApplyCharacters(scenario, fileInfo.Name);
             return scenario;
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             log.Warning("Could not read scenario file {FileName}: {IoError}", [fileInfo.Name, ex.Message]);
@@ -169,7 +163,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         return null;
     }
 
-    public ScenarioExportData? ImportBase64Scenario(string base64Data) {
+    public ScenarioExportData? DecodeExportString(string base64Data) {
         try {
             var jsonString = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64Data));
             if (JsonNode.Parse(jsonString) is not JsonObject root)
@@ -178,9 +172,9 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
             var scenarioJson = root[nameof(ScenarioExportData.Scenario)] as JsonObject;
             migrator.Migrate(scenarioJson ?? root);
             if (scenarioJson != null)
-                return root.Deserialize<ScenarioExportData>(ScenarioLoadSerializerOptions);
+                return root.Deserialize<ScenarioExportData>(JsonOptions.ArrpDefaults);
 
-            return root.Deserialize<ScenarioData>(ScenarioLoadSerializerOptions) is { } scenario ? new ScenarioExportData { Scenario = scenario } : null;
+            return root.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults) is { } scenario ? new ScenarioExportData { Scenario = scenario } : null;
         } catch (FormatException fex) {
             log.Warning("Could not import scenario from base64 data. Invalid base64 format: {Base64Error}", [fex.Message]);
         } catch (JsonException jex) {
@@ -191,18 +185,8 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         return null;
     }
 
-    public string ExportBase64Scenario(ScenarioData data) {
-        var characters = data.Npcs
-            .Select(n => n.CharacterId).OfType<Guid>().Distinct()
-            .Select(characterFileManager.GetCharacter).OfType<CharacterData>()
-            .Select(c => {
-                var exported = c.Copy();
-                exported.Group = "";
-                return exported;
-            })
-            .ToList();
-
-        var json = JsonSerializer.Serialize(new ScenarioExportData { Scenario = data, Characters = characters }, ScenarioLoadSerializerOptions);
+    public static string EncodeExportString(ScenarioExportData data) {
+        var json = JsonSerializer.Serialize(data, JsonOptions.ArrpDefaults);
         return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json));
     }
 
@@ -216,7 +200,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
             Directory.CreateDirectory(directory!);
         }
         log.Info($"Storing scenario file '{filePath}'");
-        var jsonString = JsonSerializer.Serialize(scenarioData, ScenarioLoadSerializerOptions);
+        var jsonString = JsonSerializer.Serialize(scenarioData, JsonOptions.ArrpDefaults);
         File.WriteAllText(filePath, jsonString);
 
         var fileInfo = new FileInfo(filePath);
@@ -230,15 +214,11 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         return fileInfo;
     }
 
-    public void UnlinkCharacter(Guid characterId) {
-        foreach (var file in GetScenarioFiles().Where(f => f.MetaData.CharacterIds.Contains(characterId))) {
-            if (LoadScenarioFile(file) is not { } scenario)
-                continue;
-
-            scenario.Npcs.Where(n => n.CharacterId == characterId).ToList().ForEach(n => n.CharacterId = null);
-            StoreScenarioFile(scenario, file.FilePath);
+    public void ApplyCharacters(ScenarioData scenario, string scenarioName) {
+        var characters = characterFileManager.GetCharacters().ToDictionary(c => c.Id);
+        foreach (var missingId in scenario.ApplyCharacters(characters).Distinct()) {
+            log.Warning("Scenario {ScenarioName} links to character {CharacterId}, which does not exist", [scenarioName, missingId]);
         }
-        OnCharacterUnlinked?.Invoke(characterId);
     }
 
     public void RemoveScenarioFile(string filePath) {

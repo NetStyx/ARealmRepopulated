@@ -147,11 +147,9 @@ public partial class ConfigWindow {
         }
         ImGui.SameLine();
         ImGui.SetCursorPosX(startX + ImGui.GetTreeNodeToLabelSpacing());
-        if (character.TryGetIntegrationProperty(IntegrationProvider.ActorNameConfigKey, out var integrationName)) {
-            ArrpGuiLayout.Badge(FontAwesomeIcon.InfoCircle, ArrpGuiColors.ArrpGreen, DescribeIntegration(character, integrationName));
-            ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
-        }
         ImGui.Text(character.GetNameOrDefault());
+        if (character.TryGetIntegrationProperty(IntegrationProvider.ActorNameConfigKey, out var integrationName))
+            ArrpGuiLayout.TitleSuffix(integrationName);
 
         ImGui.TableNextColumn();
         ImGui.AlignTextToFramePadding();
@@ -196,9 +194,7 @@ public partial class ConfigWindow {
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
         if (ImGui.Button(loc["ListWnd_Characters_Popup_Delete_Accept"], new Vector2(120, 0))) {
-            _fileManager.UnlinkCharacter(character.Id);
-            windowSystem.Windows.OfType<CharacterEditorWindow>().Where(w => w.IsEditing(character.Id)).ToList().ForEach(w => w.IsOpen = false);
-            _characterFileManager.Remove(character.Id);
+            _characterLinkService.Delete(character.Id);
             ImGui.CloseCurrentPopup();
         }
         ImGui.SetItemDefaultFocus();
@@ -207,11 +203,6 @@ public partial class ConfigWindow {
             ImGui.CloseCurrentPopup();
         }
     }
-
-    private string DescribeIntegration(CharacterData character, string integrationName)
-        => character.IsExternallyManaged()
-            ? $"{loc["ListWnd_Characters_IntegrationName", integrationName]}\n\n{loc["ListWnd_Characters_IntegrationName_External"]}"
-            : loc["ListWnd_Characters_IntegrationName", integrationName];
 
     private string DescribeAppearance(NpcAppearanceData appearance) {
         if (!modelData.IsHumanModel(appearance.ModelCharaId))

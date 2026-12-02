@@ -2,6 +2,7 @@ using ARealmRepopulated.Configuration;
 using ARealmRepopulated.Core.ArrpGui.Components;
 using ARealmRepopulated.Core.ArrpGui.Style;
 using ARealmRepopulated.Core.Files;
+using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Core.l10n;
 using ARealmRepopulated.Core.Native;
 using ARealmRepopulated.Core.Services.Characters;
@@ -32,6 +33,7 @@ public partial class ScenarioEditorWindow(
     DebugOverlay debugOverlay,
     ScenarioFileManager scenarioFileManager,
     CharacterFileManager characterFileManager,
+    CharacterLinkService characterLinkService,
     IServiceProvider serviceProvider,
     WindowSystem windowSystem,
     ArrpAnimationData animationData,
@@ -71,9 +73,6 @@ public partial class ScenarioEditorWindow(
 
     public Guid UniqueScenarioId { get; set; } = Guid.NewGuid();
 
-    private readonly TransferState _importState = new() { DefaultIcon = FontAwesomeIcon.Download };
-    private readonly TransferState _exportState = new() { DefaultIcon = FontAwesomeIcon.Upload };
-
     protected override void SetWindowOptions() {
         this.AllowPinning = false;
         this.AllowClickthrough = false;
@@ -93,13 +92,13 @@ public partial class ScenarioEditorWindow(
             debugOverlay.RemoveEditor(this);
             appearancePreview.Hide();
         };
-        this.OnWindowSafeToRemove += appearancePreview.Dispose;
         this.OnWindowSafeToRemove += () => {
+            appearancePreview.Dispose();
             characterFileManager.OnCharacterChanged -= CharacterFileManager_CharacterChanged;
-            scenarioFileManager.OnCharacterUnlinked -= ScenarioFileManager_CharacterUnlinked;
+            characterLinkService.OnCharacterDeleted -= CharacterLinkService_CharacterDeleted;
         };
         characterFileManager.OnCharacterChanged += CharacterFileManager_CharacterChanged;
-        scenarioFileManager.OnCharacterUnlinked += ScenarioFileManager_CharacterUnlinked;
+        characterLinkService.OnCharacterDeleted += CharacterLinkService_CharacterDeleted;
 
         _actionUiRegistry.Register<ScenarioNpcWaitingAction>(
             shortName: (a) => loc["ScenarioEditor_ActorData_Actions_AWaiting_Short"],
@@ -334,43 +333,15 @@ public partial class ScenarioEditorWindow(
     private void DrawFooter() {
         ImGui.Separator();
         using var padding = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, ArrpGuiSpacing.FooterCellPadding);
-        using var table = ImRaii.Table("##arrpScenarioEditorFooter", 4, ImGuiTableFlags.NoSavedSettings);
+        using var table = ImRaii.Table("##arrpScenarioEditorFooter", 3, ImGuiTableFlags.NoSavedSettings);
         if (!table.Success)
             return;
 
-        ImGui.TableSetupColumn("##arrpFooterTransfer", ImGuiTableColumnFlags.WidthFixed);
         ImGui.TableSetupColumn("##arrpFooterSpacer", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("##arrpFooterCommit", ImGuiTableColumnFlags.WidthFixed);
         ImGui.TableSetupColumn("##arrpFooterGrip", ImGuiTableColumnFlags.WidthFixed, ArrpGuiSpacing.WindowGripSpacing);
 
         ImGui.TableNextRow();
-        ImGui.TableNextColumn();
-
-        _importState.CheckState(out var importIcon, out var importColor);
-        var importTooltip = loc["ScenarioEditor_BaseData_Action_Import_Desc"];
-        if (_importState.Result.HasValue) {
-            importTooltip = (bool)_importState.Result ? loc["ScenarioEditor_BaseData_Action_Import_Success"] : loc["ScenarioEditor_BaseData_Action_Import_Failed"];
-        }
-        if (ImGuiComponents.IconButton("##arrpScenarioEditorImport", importIcon, importColor)) {
-            _importState.SetResult(false);
-            var clipBoardText = ImGui.GetClipboardText();
-            if (!string.IsNullOrWhiteSpace(clipBoardText)) {
-                var importedScenarioData = scenarioFileManager.ImportBase64Scenario(clipBoardText);
-                if (importedScenarioData != null) {
-                    Import(importedScenarioData);
-                }
-            }
-        }
-        ArrpGuiLayout.Tooltip(importTooltip);
-
-        ImGui.SameLine(0, 5);
-        _exportState.CheckState(out var exportIcon, out var exportColor);
-        if (ImGuiComponents.IconButton("##arrpScenarioEditorExport", exportIcon, exportColor)) {
-            _exportState.SetResult(true);
-            ImGui.SetClipboardText(scenarioFileManager.ExportBase64Scenario(ScenarioObject));
-        }
-        ArrpGuiLayout.Tooltip(loc["ScenarioEditor_BaseData_Action_Export_Desc"]);
-
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
 
@@ -697,7 +668,7 @@ public partial class ScenarioEditorWindow(
         => items.Count == 0 ? null : items[Math.Min(removedIndex, items.Count - 1)];
 
     private static T? CloneScenarioObject<T>(T source) where T : class
-        => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(source, ScenarioFileManager.ScenarioLoadSerializerOptions), ScenarioFileManager.ScenarioLoadSerializerOptions);
+        => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(source, JsonOptions.ArrpDefaults), JsonOptions.ArrpDefaults);
 
     private void SaveScenario() {
         foreach (var character in _unsavedCharacters.Where(c => ScenarioObject.Npcs.Any(n => n.CharacterId == c.Id))) {

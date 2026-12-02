@@ -1,7 +1,6 @@
 using ARealmRepopulated.Core.Files;
-using ARealmRepopulated.Core.Services.Scenarios;
+using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Data.Characters;
-using ARealmRepopulated.Data.Scenarios;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using System.IO;
@@ -14,9 +13,6 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
     private readonly FileSystemWatcherDebouncer _fileSystemWatcher = new();
     private readonly Dictionary<Guid, CharacterFile> _characters = [];
     private readonly Lock _charactersLock = new();
-    private readonly CharacterData _missingCharacterTemplate = new();
-
-    private CharacterData MissingCharacter => _missingCharacterTemplate.Copy();
 
     public delegate void CharacterChangedDelegate(Guid characterId);
     public event CharacterChangedDelegate? OnCharacterChanged;
@@ -60,20 +56,6 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         return _characters.TryGetValue(characterId, out var file) ? file.Character : null;
     }
 
-    public ICharacterDefinition ResolveDefinition(ScenarioNpcData npc)
-        => npc.CharacterId is { } id && !Contains(id) ? MissingCharacter : npc;
-
-    public void ApplyCharacters(ScenarioData scenario, string scenarioName) {
-        Dictionary<Guid, CharacterData> characters;
-        using (_charactersLock.EnterScope()) {
-            characters = _characters.ToDictionary(e => e.Key, e => e.Value.Character);
-        }
-
-        foreach (var missingId in scenario.ApplyCharacters(characters).Distinct()) {
-            log.Warning("Scenario {ScenarioName} links to character {CharacterId}, which does not exist", [scenarioName, missingId]);
-        }
-    }
-
     public void Save(CharacterData character) {
         character.Revision++;
         Write(character.Copy());
@@ -107,14 +89,14 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         }
 
         log.Info($"Storing character file '{filePath}'");
-        File.WriteAllText(filePath, JsonSerializer.Serialize(character, ScenarioFileManager.ScenarioLoadSerializerOptions));
+        File.WriteAllText(filePath, JsonSerializer.Serialize(character, JsonOptions.ArrpDefaults));
     }
 
     private CharacterData? TryReadCharacterFile(string filePath) {
         try {
             var fileInfo = new FileInfo(filePath);
             fileInfo.WaitForAccessibility();
-            return JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), ScenarioFileManager.ScenarioLoadSerializerOptions);
+            return JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), JsonOptions.ArrpDefaults);
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) {
             log.Warning("Could not read character file {FileName}: {Error}", [Path.GetFileName(filePath), ex.Message]);
         }
