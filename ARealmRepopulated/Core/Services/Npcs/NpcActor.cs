@@ -27,7 +27,7 @@ public unsafe class NpcActor(
     public const float TurningSpeed = 6.3f;    
     public const float SprintingSpeed = RunningSpeed * 1.5f;
 
-    private const ulong NoTargetId = 0xE0000000;
+    internal const ulong NoTargetId = 0xE0000000;
     private const ObjectTargetableFlags SetupCompleted = (ObjectTargetableFlags)0x08;
     private const ObjectTargetableFlags VisualsLoaded = (ObjectTargetableFlags)0x20;
     private const ObjectTargetableFlags ModelLoaded = SetupCompleted | VisualsLoaded;

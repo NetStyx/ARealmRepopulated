@@ -437,7 +437,7 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
         if (character->EmoteController.IsEmoting() && character->EmoteController.EmoteId == emoteId)
             return;
 
-        var emoteOption = new EmoteController.PlayEmoteOption { TargetId = 0, Flags = 1 };
+        var emoteOption = new EmoteController.PlayEmoteOption { TargetId = NpcActor.NoTargetId, Flags = 1 };
         character->EmoteController.PlayEmote(emoteId, &emoteOption);
     }
 
