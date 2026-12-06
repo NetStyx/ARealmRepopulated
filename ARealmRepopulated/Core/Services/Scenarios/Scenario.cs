@@ -156,12 +156,11 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
             CurrentAction = SetupNextAction();
             log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Starting action '{CurrentAction.Action}'");
 
-            if (CurrentAction.Action.FindBlock<ScenarioNpcActionBehavior>() is { } actionBehavior) {
+            if (CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>() is { } actionBehavior) {
                 if (actionBehavior.KeepForRestOfRun) {
                     _behavior = _behavior with { LookAt = actionBehavior.LookAt ?? InitialBehavior.LookAt };
                 }
 
-                // otherwise the next proximity sweep turns the head
                 if (actionBehavior.LookAt != null) {
                     UpdateLookAt();
                 }
@@ -217,8 +216,6 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     }
 
     public void Proximity() {
-
-        // Before the chat distance, otherwise a player who leaves quickly is never released.
         UpdateLookAt();
 
         if (Actor.GetDistanceTo(Player) > ProximityChatDistance) {
@@ -263,7 +260,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (CurrentAction.Action is ScenarioNpcEmoteAction emote && FindEmoteTarget(emote) != null)
             return;
 
-        if (TryLookAt(CurrentAction.Action.FindBlock<ScenarioNpcActionBehavior>()?.LookAt) || TryLookAt(_behavior.LookAt))
+        if (TryLookAt(CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>()?.LookAt) || TryLookAt(_behavior.LookAt))
             return;
 
         TryLookAt(InitialBehavior.LookAt);
@@ -294,7 +291,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     private GameObject* FindEmoteTarget(ScenarioNpcEmoteAction emote)
         => emote.Target != null && TryResolve(emote.Target, out var target) ? target : null;
 
-    // False for an actor that is missing, hidden or this one itself. Nobody resolves to null.
+    // False for an actor that is missing, hidden or itself.
     private bool TryResolve(ScenarioTarget target, out GameObject* resolved) {
         switch (target.Kind) {
             case ScenarioTargetKind.Nobody:
@@ -555,7 +552,6 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     }
 }
 
-// What an actor goes by while no action says otherwise.
 public sealed record ScenarioNpcRunBehavior(ScenarioTarget LookAt) {
     public static ScenarioNpcRunBehavior Default { get; } = new ScenarioNpcBehaviorData().ToRunBehavior();
 }

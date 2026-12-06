@@ -43,10 +43,10 @@ public partial class ScenarioEditorWindow {
     }
 
     private void DrawActionSelectionEntry(ScenarioNpcAction action) {
-        if (ImGui.Selectable(_actionUiRegistry[action].ShortName())) {
+        if (ImGui.Selectable(_actionUiRegistry[action].ShortName)) {
             AddAction(action);
         }
-        ArrpGuiLayout.Tooltip(_actionUiRegistry[action].Help());
+        ArrpGuiLayout.Tooltip(_actionUiRegistry[action].Help);
     }
 
     private void DrawWaitingAction(ScenarioNpcWaitingAction waitingAction) {
@@ -451,42 +451,45 @@ public partial class ScenarioEditorWindow {
         }
     }
 
-    // Offers the player and the other actors of the scenario. A target that is not on offer, like a deleted actor, shows as missing.
+    private record TargetOption(string Label, ScenarioTarget? Target);
+
     private void DrawTargetCombo(ScenarioTarget? target, string unsetLabel, Action<ScenarioTarget?> onChange, bool offersNobody = false) {
-        List<(string Label, ScenarioTarget? Target)> options = [(unsetLabel, null)];
-        if (offersNobody)
-            options.Add((loc["ScenarioEditor_Target_Nobody"], new(ScenarioTargetKind.Nobody)));
-        options.Add((loc["ScenarioEditor_Target_Player"], new(ScenarioTargetKind.Player)));
+        var unset = new TargetOption(unsetLabel, Target: null);
+        var nobody = new TargetOption(loc["ScenarioEditor_Target_Nobody"], new ScenarioTarget { Kind = ScenarioTargetKind.Nobody });
+        var player = new TargetOption(loc["ScenarioEditor_Target_Player"], new ScenarioTarget { Kind = ScenarioTargetKind.Player });
+        List<TargetOption> generalOptions = offersNobody ? [unset, nobody, player] : [unset, player];
 
-        var firstActor = options.Count;
-        foreach (var other in ScenarioObject.Npcs.Where(n => n != SelectedScenarioNpc))
-            options.Add((ActorLabel(other), new(ScenarioTargetKind.Actor, other.Identifier)));
+        var actorOptions = ScenarioObject.Npcs
+            .Where(npc => npc != SelectedScenarioNpc)
+            .Select(npc => new TargetOption(ActorLabel(npc), new ScenarioTarget { Kind = ScenarioTargetKind.Actor, ActorIdentifier = npc.Identifier }))
+            .ToList();
 
-        var selected = options.FindIndex(o => o.Target == target);
-        var isMissing = selected < 0;
+        var selected = generalOptions.Concat(actorOptions).FirstOrDefault(option => option.Target == target);
 
-        var color = ImRaii.PushColor(ImGuiCol.Text, ArrpGuiColors.ArrpYellow, isMissing);
-        using var combo = ImRaii.Combo("##value", isMissing ? loc["ScenarioEditor_Target_Missing"] : options[selected].Label);
-        color.Dispose();
+        var missingColor = ImRaii.PushColor(ImGuiCol.Text, ArrpGuiColors.ArrpYellow, selected == null);
+        using var combo = ImRaii.Combo("##value", selected?.Label ?? loc["ScenarioEditor_Target_Missing"]);
+        missingColor.Dispose();
 
-        if (isMissing)
+        if (selected == null)
             ArrpGuiLayout.Tooltip(loc["ScenarioEditor_Target_Missing_Desc"]);
 
         if (!combo.Success)
             return;
 
-        for (var i = 0; i < options.Count; i++) {
-            if (i == firstActor)
-                ImGui.Separator();
+        foreach (var option in generalOptions) {
+            if (ImGui.Selectable(option.Label, option == selected))
+                onChange(option.Target);
+        }
 
-            using var id = ImRaii.PushId(i);
-            if (i >= firstActor) {
-                ArrpGuiLayout.Badge(FontAwesomeIcon.User, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
-                ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
-            }
+        if (actorOptions.Count > 0)
+            ImGui.Separator();
 
-            if (ImGui.Selectable(options[i].Label, i == selected))
-                onChange(options[i].Target);
+        foreach (var option in actorOptions) {
+            using var id = ImRaii.PushId(option.Target!.ActorIdentifier);
+            ArrpGuiLayout.Badge(FontAwesomeIcon.User, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
+            ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
+            if (ImGui.Selectable(option.Label, option == selected))
+                onChange(option.Target);
         }
     }
 
@@ -506,9 +509,7 @@ public partial class ScenarioEditorWindow {
 
 }
 
-public sealed record NpcActionTypeDisplay(Func<string> ShortName, Func<string> Help);
-
-public sealed class NpcActionUiRegistry : TypeDisplayRegistry<ScenarioNpcAction, NpcActionTypeDisplay> {
-    public void Register<T>(Func<string> shortName, Func<string> help, Func<T, string>? summary = null, Action<T>? draw = null) where T : ScenarioNpcAction
-        => Add<T>(new(shortName, help), a => summary != null ? summary((T)a) : string.Empty, a => draw?.Invoke((T)a));
+public sealed class NpcActionTypeDisplay {
+    public required string ShortName { get; init; }
+    public required string Help { get; init; }
 }

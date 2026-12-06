@@ -1466,22 +1466,22 @@ This might impact performance. Ensure that the actions are valid for the actor o
   <data name="ScenarioEditor_Target_Missing_Desc" xml:space="preserve">
     <value>The actor picked here is no longer part of the scenario, so this setting is ignored until you pick again.</value>
   </data>
-  <data name="ScenarioEditor_Inspector_Action_AddBlock" xml:space="preserve">
+  <data name="ScenarioEditor_Inspector_Action_AddModifier" xml:space="preserve">
     <value>Add to this action</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_AddBehavior_Desc" xml:space="preserve">
     <value>Settings that hold while this action runs, like whom the actor looks at.</value>
   </data>
-  <data name="ScenarioEditor_Inspector_Action_RemoveBlock" xml:space="preserve">
+  <data name="ScenarioEditor_Inspector_Action_RemoveModifier" xml:space="preserve">
     <value>Remove from this action</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_Behavior" xml:space="preserve">
     <value>Behavior</value>
   </data>
-  <data name="ScenarioEditor_Inspector_Action_BlockAlreadyAdded" xml:space="preserve">
+  <data name="ScenarioEditor_Inspector_Action_ModifierAlreadyAdded" xml:space="preserve">
     <value>This action already has it.</value>
   </data>
-  <data name="ScenarioEditor_Inspector_Action_AllBlocksAdded" xml:space="preserve">
+  <data name="ScenarioEditor_Inspector_Action_AllModifiersAdded" xml:space="preserve">
     <value>This action already has everything that can be added.</value>
   </data>
 </root>

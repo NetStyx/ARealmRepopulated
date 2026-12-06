@@ -104,22 +104,22 @@ public enum ScenarioTargetKind {
     Actor
 }
 
-// The player or an actor of the same scenario, by its ScenarioNpcData.Identifier.
-public sealed record ScenarioTarget(
-    ScenarioTargetKind Kind,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ActorIdentifier = null);
+public record ScenarioTarget {
+    public required ScenarioTargetKind Kind { get; init; }
 
-// An optional part of an action. An action holds at most one of each kind.
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "$block")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ActorIdentifier { get; init; }
+}
+
+// Optional parts that can be attached to an action
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$modifier")]
 [JsonDerivedType(typeof(ScenarioNpcActionBehavior), typeDiscriminator: "Behavior")]
-public abstract class ScenarioNpcActionBlock { }
+public abstract class ScenarioNpcActionModifier { }
 
-// Settings that hold while their action runs.
-public class ScenarioNpcActionBehavior : ScenarioNpcActionBlock {
+public class ScenarioNpcActionBehavior : ScenarioNpcActionModifier {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ScenarioTarget? LookAt { get; set; }
 
-    // Also makes this behavior the default for the rest of the run, once the action starts.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool KeepForRestOfRun { get; set; }
 }
@@ -148,19 +148,19 @@ public abstract class ScenarioNpcAction {
     public float Duration { get; set; } = 0f;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public List<ScenarioNpcActionBlock> Blocks { get; set; } = [];
+    public List<ScenarioNpcActionModifier> Modifiers { get; set; } = [];
 
     [JsonIgnore]
     public virtual bool CanHaveTalk => true;
     [JsonIgnore]
-    public virtual bool CanHaveBlocks => true;
+    public virtual bool CanHaveModifiers => true;
     [JsonIgnore]
     public virtual bool CanHaveDuration => true;
     [JsonIgnore]
     public virtual bool RequiresReadyActor => false;
 
-    public T? FindBlock<T>() where T : ScenarioNpcActionBlock
-        => Blocks.OfType<T>().FirstOrDefault();
+    public T? FindModifier<T>() where T : ScenarioNpcActionModifier
+        => Modifiers.OfType<T>().FirstOrDefault();
 }
 
 public enum ScenarioEndBehavior {
@@ -198,7 +198,7 @@ public class ScenarioNpcSpawnAction : ScenarioNpcAction {
     [JsonIgnore]
     public override bool CanHaveDuration => false;
     [JsonIgnore]
-    public override bool CanHaveBlocks => false;
+    public override bool CanHaveModifiers => false;
 
     public override string ToString() => "Spawn";
 }
@@ -209,7 +209,7 @@ public class ScenarioNpcDespawnAction : ScenarioNpcAction {
     [JsonIgnore]
     public override bool CanHaveDuration => false;
     [JsonIgnore]
-    public override bool CanHaveBlocks => false;
+    public override bool CanHaveModifiers => false;
 
     public override string ToString() => "Despawn";
 }
@@ -315,7 +315,7 @@ public class ScenarioNpcEmptyAction : ScenarioNpcAction {
     [JsonIgnore]
     public override bool CanHaveDuration => false;
     [JsonIgnore]
-    public override bool CanHaveBlocks => false;
+    public override bool CanHaveModifiers => false;
 
     public override string ToString() => $"Empty";
 }

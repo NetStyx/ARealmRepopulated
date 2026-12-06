@@ -72,11 +72,11 @@ public partial class ScenarioEditorWindow {
     private void DrawConditionSelectionEntry(ConditionTypeDisplay type) {
         var isAdded = HasConditionOfType(type);
         using (ImRaii.Disabled(isAdded)) {
-            if (ImGui.Selectable(type.ShortName())) {
-                ScenarioObject.Conditions.Add(type.Create());
+            if (ImGui.Selectable(type.ShortName)) {
+                ScenarioObject.Conditions.Add(_conditionUiRegistry.Create(type));
             }
         }
-        ArrpGuiLayout.Tooltip(isAdded ? loc["ScenarioEditor_Conditions_AlreadyAdded"] : type.Help());
+        ArrpGuiLayout.Tooltip(isAdded ? loc["ScenarioEditor_Conditions_AlreadyAdded"] : type.Help);
     }
 
     private bool HasConditionOfType(ConditionTypeDisplay type)
@@ -87,7 +87,7 @@ public partial class ScenarioEditorWindow {
 
         ArrpGuiLayout.PanelHeader("##arrpConditionHeader",
             _conditionUiRegistry[condition].Icon,
-            _conditionUiRegistry[condition].ShortName(),
+            _conditionUiRegistry[condition].ShortName,
             _conditionUiRegistry.Summary(condition),
             trailing: () => {
                 DrawConditionNegateToggle(condition);
@@ -96,7 +96,7 @@ public partial class ScenarioEditorWindow {
             });
 
         using (ImRaii.Disabled())
-            ImGui.TextWrapped(_conditionUiRegistry[condition].Help());
+            ImGui.TextWrapped(_conditionUiRegistry[condition].Help);
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
@@ -204,29 +204,32 @@ public partial class ScenarioEditorWindow {
 
     private void RegisterConditionUi() {
         _conditionUiRegistry.Register(
+            new ConditionTypeDisplay {
+                Icon = FontAwesomeIcon.Clock,
+                ShortName = loc["ScenarioEditor_Conditions_CTime_Short"],
+                Help = loc["ScenarioEditor_Conditions_CTime_Desc"],
+            },
             create: () => new ScenarioEorzeaTimeCondition(),
-            icon: FontAwesomeIcon.Clock,
-            shortName: () => loc["ScenarioEditor_Conditions_CTime_Short"],
-            help: () => loc["ScenarioEditor_Conditions_CTime_Desc"],
             summary: DescribeTimeWindow,
-            draw: DrawEorzeaTimeCondition
-        );
+            draw: DrawEorzeaTimeCondition);
         _conditionUiRegistry.Register(
+            new ConditionTypeDisplay {
+                Icon = FontAwesomeIcon.CloudSun,
+                ShortName = loc["ScenarioEditor_Conditions_CWeather_Short"],
+                Help = loc["ScenarioEditor_Conditions_CWeather_Desc"],
+            },
             create: () => new ScenarioWeatherCondition(),
-            icon: FontAwesomeIcon.CloudSun,
-            shortName: () => loc["ScenarioEditor_Conditions_CWeather_Short"],
-            help: () => loc["ScenarioEditor_Conditions_CWeather_Desc"],
             summary: DescribeWeathers,
-            draw: DrawWeatherCondition
-        );
+            draw: DrawWeatherCondition);
         _conditionUiRegistry.Register(
+            new ConditionTypeDisplay {
+                Icon = FontAwesomeIcon.Dice,
+                ShortName = loc["ScenarioEditor_Conditions_CChance_Short"],
+                Help = loc["ScenarioEditor_Conditions_CChance_Desc"],
+            },
             create: () => new ScenarioChanceCondition(),
-            icon: FontAwesomeIcon.Dice,
-            shortName: () => loc["ScenarioEditor_Conditions_CChance_Short"],
-            help: () => loc["ScenarioEditor_Conditions_CChance_Desc"],
             summary: (c) => $"{(c.Negate ? 100f - c.Percent : c.Percent):0} %",
-            draw: DrawChanceCondition
-        );
+            draw: DrawChanceCondition);
     }
 
     private string DescribeTimeWindow(ScenarioEorzeaTimeCondition condition) {
@@ -253,9 +256,8 @@ public partial class ScenarioEditorWindow {
     }
 }
 
-public sealed record ConditionTypeDisplay(FontAwesomeIcon Icon, Func<ScenarioCondition> Create, Func<string> ShortName, Func<string> Help);
-
-public sealed class ConditionUiRegistry : TypeDisplayRegistry<ScenarioCondition, ConditionTypeDisplay> {
-    public void Register<T>(Func<T> create, FontAwesomeIcon icon, Func<string> shortName, Func<string> help, Func<T, string> summary, Action<T> draw) where T : ScenarioCondition
-        => Add<T>(new(icon, create, shortName, help), c => summary((T)c), c => draw((T)c));
+public sealed class ConditionTypeDisplay {
+    public required FontAwesomeIcon Icon { get; init; }
+    public required string ShortName { get; init; }
+    public required string Help { get; init; }
 }
