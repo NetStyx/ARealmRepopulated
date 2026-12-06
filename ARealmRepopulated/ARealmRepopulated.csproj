@@ -41,10 +41,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <EmbeddedResource Update="Data\l10n\ArrpContent.resx">
-        <Generator>PublicResXFileCodeGenerator</Generator>
-        <LastGenOutput>arrpcontent.Designer.cs</LastGenOutput>
-      </EmbeddedResource>
       <EmbeddedResource Include="Data\Supplementals\BNpcLinkNoGubal.csv" />
       <EmbeddedResource Include="Data\Supplementals\BNpcLink.csv" />
       <EmbeddedResource Include="Data\Changelogs\*.md" />

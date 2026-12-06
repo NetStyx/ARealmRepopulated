@@ -1,3 +1,4 @@
+using ARealmRepopulated.Core.Native;
 using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Appearance;
 using ARealmRepopulated.Data.Characters;
@@ -67,6 +68,7 @@ public interface IScenarioMetaData {
 }
 
 public class ScenarioNpcData : ICharacterDefinition {
+    public string Identifier { get; set; } = NewIdentifier();
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? CharacterId { get; set; }
@@ -84,10 +86,42 @@ public class ScenarioNpcData : ICharacterDefinition {
     public List<ScenarioNpcAction> Actions { get; set; } = [];
     public ScenarioNpcBehaviorData Behavior { get; set; } = new();
     public Dictionary<string, string> AdditionalData { get; set; } = new();
+
+    public void RenewIdentifier()
+        => Identifier = NewIdentifier();
+
+    private static string NewIdentifier()
+        => Guid.NewGuid().AsHexString();
 }
 
 public class ScenarioNpcBehaviorData {
     public bool TrackPlayer { get; set; } = true;
+}
+
+public enum ScenarioTargetKind {
+    Nobody,
+    Player,
+    Actor
+}
+
+// The player or an actor of the same scenario, by its ScenarioNpcData.Identifier.
+public sealed record ScenarioTarget(
+    ScenarioTargetKind Kind,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ActorIdentifier = null);
+
+// An optional part of an action. An action holds at most one of each kind.
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$block")]
+[JsonDerivedType(typeof(ScenarioNpcActionBehavior), typeDiscriminator: "Behavior")]
+public abstract class ScenarioNpcActionBlock { }
+
+// Settings that hold while their action runs.
+public class ScenarioNpcActionBehavior : ScenarioNpcActionBlock {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ScenarioTarget? LookAt { get; set; }
+
+    // Also makes this behavior the default for the rest of the run, once the action starts.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepForRestOfRun { get; set; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$action")]
@@ -113,12 +147,20 @@ public abstract class ScenarioNpcAction {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float Duration { get; set; } = 0f;
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public List<ScenarioNpcActionBlock> Blocks { get; set; } = [];
+
     [JsonIgnore]
     public virtual bool CanHaveTalk => true;
+    [JsonIgnore]
+    public virtual bool CanHaveBlocks => true;
     [JsonIgnore]
     public virtual bool CanHaveDuration => true;
     [JsonIgnore]
     public virtual bool RequiresReadyActor => false;
+
+    public T? FindBlock<T>() where T : ScenarioNpcActionBlock
+        => Blocks.OfType<T>().FirstOrDefault();
 }
 
 public enum ScenarioEndBehavior {
@@ -155,6 +197,8 @@ public class ScenarioNpcSpawnAction : ScenarioNpcAction {
     public override bool CanHaveTalk => false;
     [JsonIgnore]
     public override bool CanHaveDuration => false;
+    [JsonIgnore]
+    public override bool CanHaveBlocks => false;
 
     public override string ToString() => "Spawn";
 }
@@ -164,6 +208,8 @@ public class ScenarioNpcDespawnAction : ScenarioNpcAction {
     public override bool CanHaveTalk => false;
     [JsonIgnore]
     public override bool CanHaveDuration => false;
+    [JsonIgnore]
+    public override bool CanHaveBlocks => false;
 
     public override string ToString() => "Despawn";
 }
@@ -211,6 +257,9 @@ public class ScenarioNpcEmoteAction : ScenarioNpcAction {
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public byte PoseState { get; set; } = 0;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ScenarioTarget? Target { get; set; }
 
     [JsonIgnore]
     public override bool RequiresReadyActor => true;
@@ -265,6 +314,8 @@ public class ScenarioNpcEmptyAction : ScenarioNpcAction {
     public override bool CanHaveTalk => false;
     [JsonIgnore]
     public override bool CanHaveDuration => false;
+    [JsonIgnore]
+    public override bool CanHaveBlocks => false;
 
     public override string ToString() => $"Empty";
 }

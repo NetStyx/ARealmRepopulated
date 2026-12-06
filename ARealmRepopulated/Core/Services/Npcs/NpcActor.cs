@@ -24,7 +24,7 @@ public unsafe class NpcActor(
 
     public const float RunningSpeed = 6.3f;
     public const float WalkingSpeed = 2.5f;
-    public const float TurningSpeed = 6.3f;    
+    public const float TurningSpeed = 6.3f;
     public const float SprintingSpeed = RunningSpeed * 1.5f;
 
     internal const ulong NoTargetId = 0xE0000000;
@@ -78,8 +78,8 @@ public unsafe class NpcActor(
 
     public bool IsReleased
         => _actor == null;
-    
-    public bool IsReady() {        
+
+    public bool IsReady() {
         // see /doc/research/ready-or-not.md for more.        
         if (_actor->Timeline.TimelineSequencer.TimelineIds[0] == 3 && (_actor->TargetableStatus & ModelLoaded) == ModelLoaded) {
             _isReady = true;
@@ -90,8 +90,8 @@ public unsafe class NpcActor(
     public void Spawn() {
         _actor->Alpha = 1.0f;
         _actor->EnableDraw();
-        
-        SetExtendedAppearance();        
+
+        SetExtendedAppearance();
     }
 
     public void Despawn() {
@@ -115,18 +115,19 @@ public unsafe class NpcActor(
         => _actor->Position;
 
     public float GetRotation()
-        => _actor->Rotation;   
+        => _actor->Rotation;
 
     public void Reset() {
         SetPosition(_actor->DefaultPosition);
         SetRotation(_actor->DefaultRotation);
         ResetDrawOffset();
+        LookAtNothing();
 
         MoveControllerPlacementFlags.SetSurfacePlaced(&_actor->MoveController, !_spawnOptions.SnapToSurface);
     }
 
     private void ResetDrawOffset()
-        => _actor->SetDrawOffset(_spawnOptions.DrawOffset.X, _spawnOptions.DrawOffset.Y, _spawnOptions.DrawOffset.Z);    
+        => _actor->SetDrawOffset(_spawnOptions.DrawOffset.X, _spawnOptions.DrawOffset.Y, _spawnOptions.DrawOffset.Z);
 
     public CharacterModes GetMode()
         => _actor->Mode;
@@ -159,7 +160,7 @@ public unsafe class NpcActor(
     }
 
     public void SetPosition(Vector3 position)
-        => _actor->SetPosition(position.X, position.Y, position.Z);            
+        => _actor->SetPosition(position.X, position.Y, position.Z);
 
     public void SetRotation(float rotation)
         => _actor->SetRotation(rotation);
@@ -178,9 +179,9 @@ public unsafe class NpcActor(
 
     public bool CanTrack()
         => _actor->LookAt.Controller.ParamCount > 0;
-    
+
     // Safe only while our actors stay non-targetable. Do NOT use the setter. Research: /doc/research/look-at-soft-target.md
-    public void LookAt(BattleChara* target) {
+    public void LookAt(GameObject* target) {
         var targetId = target->GetGameObjectId();
         if (_actor->SoftTargetId != targetId) {
             _actor->SoftTargetId = targetId;
@@ -202,7 +203,7 @@ public unsafe class NpcActor(
     public bool IsLoopingTimeline(ushort timelineId)
         => animationData.IsLoopingTimeline(timelineId);
 
-    public void PlayEmote(ushort emoteid, bool interactWithLayout = false) {
+    public void PlayEmote(ushort emoteid, bool interactWithLayout = false, GameObject* target = null) {
         var emoteEntry = animationData.GetEmote(emoteid);
         var keepDrawOffset = interactWithLayout || _actor->DrawOffset != _spawnOptions.DrawOffset;
 
@@ -232,7 +233,7 @@ public unsafe class NpcActor(
             SetMode(CharacterModes.Normal);
         }
 
-        appearanceService.PlayEmote(_actor, emoteEntry);
+        appearanceService.PlayEmote(_actor, emoteEntry, target != null ? target->GetGameObjectId() : (GameObjectId)NoTargetId);
 
         // we control the position of the emote execution by hand so we need to put the draw offset back onto the offset of the actor for emotes that change it,
         // but only if we're not trying to interact with a layout or if a previous action hasn't already changed the draw offset        
@@ -260,14 +261,14 @@ public unsafe class NpcActor(
 
     public void SetMovementAnimation(Animations animation, float animationSpeed = 1f)
         => appearanceService.SetMovementAnimation(_actor, animation, animationSpeed);
-    
+
     public void SetMovementMotion(float travelSpeed) {
         var motion = MovementMotion.Select(travelSpeed);
         SetMovementAnimation(motion.Animation, motion.AnimationSpeed);
     }
 
     public Animations GetAnimation()
-        => appearanceService.GetAnimation(_actor);            
+        => appearanceService.GetAnimation(_actor);
 
     private void SetAppearance(NpcAppearanceData appearanceFile) {
         // if the appearance management is set to external, we will always use the default appearance for the npc actor, regardless of what is passed in here.

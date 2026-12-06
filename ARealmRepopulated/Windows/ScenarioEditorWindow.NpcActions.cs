@@ -16,6 +16,8 @@ namespace ARealmRepopulated.Windows;
 
 public partial class ScenarioEditorWindow {
 
+    private const int PathPointListRows = 8;
+
     private void DrawActionSelection() {
 
         ImGui.TextDisabled(loc["ScenarioEditor_ActorData_Actions_Group_Timing"]);
@@ -41,10 +43,10 @@ public partial class ScenarioEditorWindow {
     }
 
     private void DrawActionSelectionEntry(ScenarioNpcAction action) {
-        if (ImGui.Selectable(_actionUiRegistry.GetShortName(action))) {
+        if (ImGui.Selectable(_actionUiRegistry[action].ShortName())) {
             AddAction(action);
         }
-        ArrpGuiLayout.Tooltip(_actionUiRegistry.GetHelp(action));
+        ArrpGuiLayout.Tooltip(_actionUiRegistry[action].Help());
     }
 
     private void DrawWaitingAction(ScenarioNpcWaitingAction waitingAction) {
@@ -115,6 +117,10 @@ public partial class ScenarioEditorWindow {
                 }
             });
 
+            form.StretchedRow(loc["ScenarioEditor_ActorData_Actions_AEmote_Target"],
+                () => DrawTargetCombo(emoteAction.Target, loc["ScenarioEditor_Target_Nobody"], target => emoteAction.Target = target),
+                loc["ScenarioEditor_ActorData_Actions_AEmote_Target_Desc"]);
+
             if (emoteRow.TryGetPoseType(out var emotePoseType)) {
                 DrawPoseStateRow(form, emotePoseType,
                     loc["ScenarioEditor_ActorData_Actions_AEmote_PoseState"],
@@ -162,19 +168,14 @@ public partial class ScenarioEditorWindow {
         if (pathAction.Points.Count == 0)
             return;
 
-        const int editorRows = 5;
         var style = ImGui.GetStyle();
         using (ImRaii.PushColor(ImGuiCol.ChildBg, style.Colors[(int)ImGuiCol.FrameBg]))
         using (ImRaii.PushStyle(ImGuiStyleVar.ChildRounding, style.FrameRounding))
-        using (var list = ImRaii.Child("##arrpPathActionPoints", new Vector2(0, -ImGui.GetFrameHeightWithSpacing() * editorRows), true, ImGuiWindowFlags.AlwaysVerticalScrollbar)) {
+        using (var list = ImRaii.Child("##arrpPathActionPoints", new Vector2(0, ImGui.GetFrameHeightWithSpacing() * PathPointListRows), true, ImGuiWindowFlags.AlwaysVerticalScrollbar)) {
             if (list.Success) {
                 DrawPathPointList(pathAction);
             }
         }
-
-        using var editor = ImRaii.Child("##arrpPathPointEditor", Vector2.Zero, false, ImGuiWindowFlags.NoScrollbar);
-        if (!editor.Success)
-            return;
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalSectionSpacing);
 
@@ -332,10 +333,6 @@ public partial class ScenarioEditorWindow {
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalSectionSpacing);
 
-        using var child = ImRaii.Child("##arrpTimelineActionSlots", new Vector2(0, 0), false);
-        if (!child.Success)
-            return;
-
         using var padding = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, ArrpGuiSpacing.TableCellPadding);
         using var table = ImRaii.Table("##arrpTimelineActionSlotTable", 5, ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.NoBordersInBody | ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX);
         if (!table.Success)
@@ -454,6 +451,45 @@ public partial class ScenarioEditorWindow {
         }
     }
 
+    // Offers the player and the other actors of the scenario. A target that is not on offer, like a deleted actor, shows as missing.
+    private void DrawTargetCombo(ScenarioTarget? target, string unsetLabel, Action<ScenarioTarget?> onChange, bool offersNobody = false) {
+        List<(string Label, ScenarioTarget? Target)> options = [(unsetLabel, null)];
+        if (offersNobody)
+            options.Add((loc["ScenarioEditor_Target_Nobody"], new(ScenarioTargetKind.Nobody)));
+        options.Add((loc["ScenarioEditor_Target_Player"], new(ScenarioTargetKind.Player)));
+
+        var firstActor = options.Count;
+        foreach (var other in ScenarioObject.Npcs.Where(n => n != SelectedScenarioNpc))
+            options.Add((ActorLabel(other), new(ScenarioTargetKind.Actor, other.Identifier)));
+
+        var selected = options.FindIndex(o => o.Target == target);
+        var isMissing = selected < 0;
+
+        var color = ImRaii.PushColor(ImGuiCol.Text, ArrpGuiColors.ArrpYellow, isMissing);
+        using var combo = ImRaii.Combo("##value", isMissing ? loc["ScenarioEditor_Target_Missing"] : options[selected].Label);
+        color.Dispose();
+
+        if (isMissing)
+            ArrpGuiLayout.Tooltip(loc["ScenarioEditor_Target_Missing_Desc"]);
+
+        if (!combo.Success)
+            return;
+
+        for (var i = 0; i < options.Count; i++) {
+            if (i == firstActor)
+                ImGui.Separator();
+
+            using var id = ImRaii.PushId(i);
+            if (i >= firstActor) {
+                ArrpGuiLayout.Badge(FontAwesomeIcon.User, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
+                ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
+            }
+
+            if (ImGui.Selectable(options[i].Label, i == selected))
+                onChange(options[i].Target);
+        }
+    }
+
     private void DrawPoseStateRow(ArrpGuiForm form, PoseType poseType, string label, string hint, byte value, Action<byte> onChange) {
         var poseStateCount = animationData.GetPoseStateCount(poseType);
         if (poseStateCount <= 1)
@@ -470,34 +506,9 @@ public partial class ScenarioEditorWindow {
 
 }
 
-public sealed class NpcActionUiRegistry {
-    public class ActionTypeDisplayObject {
-        public Action<ScenarioNpcAction> Draw { get; set; } = (_) => { };
-        public Func<ScenarioNpcAction, string> NameResolver { get; set; } = (_) => string.Empty;
-        public Func<ScenarioNpcAction, string> HelpResolver { get; set; } = (_) => string.Empty;
-        public Func<ScenarioNpcAction, string> SummaryResolver { get; set; } = (_) => string.Empty;
-    }
+public sealed record NpcActionTypeDisplay(Func<string> ShortName, Func<string> Help);
 
-    private readonly Dictionary<Type, ActionTypeDisplayObject> _handlers = [];
-
-    public void Register<T>(Func<T, string>? shortName = null, Func<T, string>? help = null, Func<T, string>? summary = null, Action<T>? draw = null) where T : ScenarioNpcAction {
-        _handlers[typeof(T)] = new ActionTypeDisplayObject {
-            HelpResolver = a => help != null ? help((T)a) : string.Empty,
-            NameResolver = a => shortName != null ? shortName((T)a) : string.Empty,
-            SummaryResolver = a => summary != null ? summary((T)a) : string.Empty,
-            Draw = a => draw?.Invoke((T)a)
-        };
-    }
-
-    public string GetShortName(ScenarioNpcAction action)
-        => _handlers[action.GetType()].NameResolver(action);
-
-    public string GetHelp(ScenarioNpcAction action)
-        => _handlers[action.GetType()].HelpResolver(action);
-
-    public string GetSummary(ScenarioNpcAction action)
-        => _handlers[action.GetType()].SummaryResolver(action);
-
-    public void Draw(ScenarioNpcAction action)
-        => _handlers[action.GetType()].Draw(action);
+public sealed class NpcActionUiRegistry : TypeDisplayRegistry<ScenarioNpcAction, NpcActionTypeDisplay> {
+    public void Register<T>(Func<string> shortName, Func<string> help, Func<T, string>? summary = null, Action<T>? draw = null) where T : ScenarioNpcAction
+        => Add<T>(new(shortName, help), a => summary != null ? summary((T)a) : string.Empty, a => draw?.Invoke((T)a));
 }

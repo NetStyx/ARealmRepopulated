@@ -134,7 +134,7 @@ for (entry : <FarEmoteVariants>) {   // Snowball, Dote, Splash ...
 }
 <EmoteController_PlayEmoteTimeline>(this, emoteId, row, 0, options->DisableSitDownAnimation, id);
 ```
-The setters only way to the server is through the duty recorder - we checked that already, no issues there. The rest of the emote start leaves the target alone, as long as we keep `PlayEmoteOption.Flags = 1`. Bit 1 skips the chat log message ("X dotes on you").
+The setters only way to the server is through the duty recorder - we checked that already, no issues there. The rest of the emote start leaves the target alone, as long as we keep `PlayEmoteOption.Flags = 1`. `0x01` skips the chat log message ("X dotes on you").
 
 As a side note: Turns out i was using PlayEmote wrong. I assumed `TargetId == 0` would equal `none` but the value for no target is actually 0xe0000000 - the same (oh wonder) we are using to clear the softtarget.
 
@@ -155,4 +155,18 @@ params[0x40] = 0;           // global sequence
 if (globalSequence == 0) return;
 ```
 
-So all good.
+## Turning toward the target
+To ensure that the actor which executes the emote faces the correct way, we have two options: turning it ourselves or telling the game to turn it for us. Telling the game to do it is straightforward as this is controlled by bit 2 of `PlayEmoteOption.Flags`. Setting it executes the following branch 
+```c
+// EmoteController::PlayEmote(EmoteController* this, uint emoteId, PlayEmoteOption* options)
+//   -> <EmoteController_StartEmote>(EmoteController* this, uint emoteId, PlayEmoteOption* options, FindChairInfo* chair)
+if ((options->Flags & 4) != 0 && row->Unknown5 && target != 0) {
+  // skipped for the actor itself and (mostly) for its own minion
+  // also skipped for emote mode 3 or 11 when the emote mode has the Camera flag
+  delta = target->Position - owner->Position;   // no turn at distance 0
+  if (owner->MoveController.Mode in 1..3)   // mode 1 is flying, 2 and 3 are unverified
+    <MoveController_StartModeTurn>(...);
+  else
+    <Character_TurnTo>(owner, &owner->Position, atan2(delta.X, delta.Z), &params);
+}
+```

@@ -155,10 +155,10 @@ public static class ArrpGuiLayout {
         ImGui.TextWrapped(text);
     }
 
-    public static void RightAlignedBadge(FontAwesomeIcon icon, Vector4? color = null, string? tooltip = null) {
+    public static void RightAlignedBadge(FontAwesomeIcon icon, Vector4? color = null, string? tooltip = null, float rightInset = 0f) {
         using (ImRaii.PushFont(UiBuilder.IconFont)) {
             var glyph = icon.ToIconString();
-            ImGui.SameLine(ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(glyph).X);
+            ImGui.SameLine(ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(glyph).X - rightInset);
             ImGui.TextColored(color ?? ImGuiColors.DalamudWhite, glyph);
         }
 
@@ -166,11 +166,16 @@ public static class ArrpGuiLayout {
             ImGui.SetTooltip(tooltip);
     }
 
-    public static void RightAlignedText(string text) {
+    public static float IconWidth(FontAwesomeIcon icon) {
+        using (ImRaii.PushFont(UiBuilder.IconFont))
+            return ImGui.CalcTextSize(icon.ToIconString()).X;
+    }
+
+    public static void RightAlignedText(string text, float rightInset = 0f) {
         if (string.IsNullOrEmpty(text))
             return;
 
-        ImGui.SameLine(ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(text).X);
+        ImGui.SameLine(ImGui.GetContentRegionMax().X - ImGui.CalcTextSize(text).X - rightInset);
         ImGui.TextDisabled(text);
     }
 

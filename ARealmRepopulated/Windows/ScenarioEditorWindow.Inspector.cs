@@ -315,11 +315,14 @@ public partial class ScenarioEditorWindow {
 
     private void DrawActionInspector(ScenarioNpcAction action) {
         ArrpGuiLayout.PanelHeader("##arrpActionPanelHeader", () => DrawActionEnabledToggle(action),
-            _actionUiRegistry.GetShortName(action), ActorLabel(SelectedScenarioNpc!),
-            trailing: () => DrawDeleteAction("##arrpActionDelete", "ScenarioEditor_Inspector_Action_Delete"));
+            _actionUiRegistry[action].ShortName(), ActorLabel(SelectedScenarioNpc!),
+            trailing: () => {
+                DrawActionAddBlock(action);
+                DrawDeleteAction("##arrpActionDelete", "ScenarioEditor_Inspector_Action_Delete");
+            });
 
         using (ImRaii.Disabled())
-            ImGui.TextWrapped(_actionUiRegistry.GetHelp(action));
+            ImGui.TextWrapped(_actionUiRegistry[action].Help());
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
@@ -332,6 +335,7 @@ public partial class ScenarioEditorWindow {
         }
 
         _actionUiRegistry.Draw(action);
+        DrawActionBlocks(action);
     }
 
     private void DrawActionEnabledToggle(ScenarioNpcAction action) {

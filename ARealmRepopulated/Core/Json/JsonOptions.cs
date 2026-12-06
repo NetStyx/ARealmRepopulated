@@ -8,7 +8,7 @@ public static class JsonOptions {
     public static readonly JsonSerializerOptions ArrpDefaults = new() {
         Converters = { new Vector3Converter(), new Vector4Converter(), new JsonStringEnumConverter() },
         TypeInfoResolver = new DefaultJsonTypeInfoResolver {
-            Modifiers = { NullStringModifier.Instance, DefaultValueModifier.Instance }
+            Modifiers = { NullStringModifier.Instance, DefaultValueModifier.Instance, EmptyCollectionModifier.Instance }
         }
     };
 

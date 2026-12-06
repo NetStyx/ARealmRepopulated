@@ -59,6 +59,7 @@ public partial class ScenarioEditorWindow(
 
     private string _scenarioFilePath = string.Empty;
     private readonly NpcActionUiRegistry _actionUiRegistry = new();
+    private readonly ActionBlockUiRegistry _actionBlockUiRegistry = new();
     private readonly ConditionUiRegistry _conditionUiRegistry = new();
     private readonly HashSet<ScenarioNpcData> _collapsedActors = new(ReferenceEqualityComparer.Instance);
 
@@ -101,60 +102,61 @@ public partial class ScenarioEditorWindow(
         characterLinkService.OnCharacterDeleted += CharacterLinkService_CharacterDeleted;
 
         _actionUiRegistry.Register<ScenarioNpcWaitingAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_AWaiting_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_AWaiting_Desc"],
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_AWaiting_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_AWaiting_Desc"],
             summary: (a) => a.Duration > 0f ? FormatSeconds(a.Duration) : loc["ScenarioEditor_Summary_Endless"],
             draw: DrawWaitingAction
         );
         _actionUiRegistry.Register<ScenarioNpcIdleAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_AIdle_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_AIdle_Desc"],
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_AIdle_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_AIdle_Desc"],
             summary: (a) => a.Duration > 0f ? FormatSeconds(a.Duration) : string.Empty,
             draw: DrawIdleAction
         );
         _actionUiRegistry.Register<ScenarioNpcEmoteAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_AEmote_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_AEmote_Desc"],
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_AEmote_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_AEmote_Desc"],
             summary: (a) => a.Emote == 0 ? string.Empty : animationData.GetEmote(a.Emote).Name.ToString(),
             draw: DrawEmoteAction
         );
         _actionUiRegistry.Register<ScenarioNpcSpawnAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_ASpawn_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_ASpawn_Desc"]
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_ASpawn_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_ASpawn_Desc"]
         );
         _actionUiRegistry.Register<ScenarioNpcDespawnAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_ADespawn_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_ADespawn_Desc"]
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_ADespawn_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_ADespawn_Desc"]
         );
         _actionUiRegistry.Register<ScenarioNpcMovementAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_AMove_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_AMove_Desc"],
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_AMove_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_AMove_Desc"],
             summary: (a) => DescribeSpeed(a),
             draw: DrawMovementAction
         );
         _actionUiRegistry.Register<ScenarioNpcPathAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_APath_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_APath_Desc"],
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_APath_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_APath_Desc"],
             summary: (a) => loc["ScenarioEditor_Summary_Points", a.Points.Count],
             draw: DrawPathAction
         );
         _actionUiRegistry.Register<ScenarioNpcRotationAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_ARotation_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_ARotation_Desc"],
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_ARotation_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_ARotation_Desc"],
             summary: (a) => a.TargetRotation.ToString("0.00"),
             draw: DrawRotationAction
         );
         _actionUiRegistry.Register<ScenarioNpcSyncAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_ASync_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_ASync_Desc"]
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_ASync_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_ASync_Desc"]
         );
         _actionUiRegistry.Register<ScenarioNpcTimelineAction>(
-            shortName: (a) => loc["ScenarioEditor_ActorData_Actions_ATimeline_Short"],
-            help: (a) => loc["ScenarioEditor_ActorData_Actions_ATimeline_Desc"],
+            shortName: () => loc["ScenarioEditor_ActorData_Actions_ATimeline_Short"],
+            help: () => loc["ScenarioEditor_ActorData_Actions_ATimeline_Desc"],
             summary: (a) => loc["ScenarioEditor_Summary_Slots", a.ActionSlots.Count],
             draw: DrawTimelineAction
         );
 
+        RegisterActionBlockUi();
         RegisterConditionUi();
     }
 
@@ -480,7 +482,7 @@ public partial class ScenarioEditorWindow(
         using var id = ImRaii.PushId($"arrpOutlineAction{actionIndex}");
 
         var isSync = action is ScenarioNpcSyncAction;
-        var label = _actionUiRegistry.GetShortName(action);
+        var label = _actionUiRegistry[action].ShortName();
         if (isSync) {
             syncActionCount++;
             label += $" [{syncActionCount}]";
@@ -506,7 +508,21 @@ public partial class ScenarioEditorWindow(
         }
 
         DrawOutlineContextMenu(npc, action);
-        ArrpGuiLayout.RightAlignedText(_actionUiRegistry.GetSummary(action));
+
+        var summaryInset = 0f;
+        var noteColor = ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled];
+
+        // A block with a summary shows its icon here, with the summary as tooltip.
+        foreach (var block in action.Blocks) {
+            var blockSummary = _actionBlockUiRegistry.Summary(block);
+            if (string.IsNullOrEmpty(blockSummary))
+                continue;
+
+            var icon = _actionBlockUiRegistry[block].Icon;
+            ArrpGuiLayout.RightAlignedBadge(icon, noteColor, blockSummary, summaryInset);
+            summaryInset += ArrpGuiLayout.IconWidth(icon) + ArrpGuiSpacing.InlineIconSpacing;
+        }
+        ArrpGuiLayout.RightAlignedText(_actionUiRegistry.Summary(action), summaryInset);
 
         if (isSync) {
             ImGui.Separator();
@@ -633,6 +649,8 @@ public partial class ScenarioEditorWindow(
             var clonedActor = CloneScenarioObject(SelectedScenarioNpc);
             if (clonedActor == null)
                 return;
+
+            clonedActor.RenewIdentifier();
 
             ScenarioObject.Npcs.Insert(ScenarioObject.Npcs.IndexOf(SelectedScenarioNpc) + 1, clonedActor);
             ResetSelectedNpc(clonedActor);
