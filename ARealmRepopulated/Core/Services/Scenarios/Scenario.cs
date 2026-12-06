@@ -257,7 +257,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (!Actor.CanTrack())
             return;
 
-        if (CurrentAction.Action is ScenarioNpcEmoteAction emote && FindEmoteTarget(emote) != null)
+        if (CurrentAction.Action is ScenarioNpcEmoteAction emote && TryResolveScenarioTarget(emote.Target, out var emoteTarget) && emoteTarget != null)
             return;
 
         if (TryLookAt(CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>()?.LookAt) || TryLookAt(_behavior.LookAt))
@@ -267,35 +267,25 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     }
 
     private bool TryLookAt(ScenarioTarget? lookAt) {
-        if (lookAt == null || !TryResolve(lookAt, out var target))
+        if (!TryResolveScenarioTarget(lookAt, out var target))
             return false;
 
-        if (target == null) {
+        if (target == null || (target == Player && Actor.GetDistanceTo(target) > ProximityLookDistance)) {
             Actor.LookAtNothing();
-        } else if (target == Player) {
-            LookAtPlayerNearby(target);
         } else {
             Actor.LookAt(target);
         }
         return true;
     }
 
-    private void LookAtPlayerNearby(GameObject* player) {
-        if (Actor.GetDistanceTo(player) <= ProximityLookDistance) {
-            Actor.LookAt(player);
-        } else {
-            Actor.LookAtNothing();
+    private bool TryResolveScenarioTarget(ScenarioTarget? target, out GameObject* resolved) {
+        resolved = null;
+        if (target == null) {
+            return false;
         }
-    }
 
-    private GameObject* FindEmoteTarget(ScenarioNpcEmoteAction emote)
-        => emote.Target != null && TryResolve(emote.Target, out var target) ? target : null;
-
-    // False for an actor that is missing, hidden or itself.
-    private bool TryResolve(ScenarioTarget target, out GameObject* resolved) {
         switch (target.Kind) {
             case ScenarioTargetKind.Nobody:
-                resolved = null;
                 return true;
 
             case ScenarioTargetKind.Player:
@@ -308,7 +298,6 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
                 return resolved != null;
 
             default:
-                resolved = null;
                 return false;
         }
     }
@@ -329,7 +318,9 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
 
     private void AdvanceEmote(ScenarioNpcEmoteAction action, TimeSpan delta) {
         if (!CurrentAction.IsStarted || (action.Loop && !Actor.IsPlayingEmote(action.Emote, action.PoseState))) {
-            Actor.PlayEmote(action.Emote, action.InteractWithLayout, FindEmoteTarget(action));
+            var emoteTarget = TryResolveScenarioTarget(action.Target, out var target) ? target : null;
+
+            Actor.PlayEmote(action.Emote, action.InteractWithLayout, emoteTarget);
         }
 
         CurrentAction.CurrentDuration += (float)delta.TotalSeconds;
