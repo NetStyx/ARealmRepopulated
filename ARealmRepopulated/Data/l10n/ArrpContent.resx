@@ -1436,9 +1436,6 @@ This might impact performance. Ensure that the actions are valid for the actor o
   <data name="ScenarioEditor_Inspector_Action_LookAt" xml:space="preserve">
     <value>Look at</value>
   </data>
-  <data name="ScenarioEditor_Inspector_Action_LookAt_Default" xml:space="preserve">
-    <value>Default</value>
-  </data>
   <data name="ScenarioEditor_Inspector_Action_KeepBehavior" xml:space="preserve">
     <value>Override default behavior</value>
   </data>
@@ -1449,10 +1446,10 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Target</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_AEmote_Target_Desc" xml:space="preserve">
-    <value>Whom the emote is aimed at. The actor looks at the target, most emotes turn the actor toward it, and emotes like Dote fly to it.</value>
+    <value>The target at which the action is aimed at, if the emote supports it.</value>
   </data>
-  <data name="ScenarioEditor_Target_Nobody" xml:space="preserve">
-    <value>Nobody</value>
+  <data name="ScenarioEditor_Target_None" xml:space="preserve">
+    <value>Nothing</value>
   </data>
   <data name="ScenarioEditor_Target_Player" xml:space="preserve">
     <value>The player</value>
@@ -1467,7 +1464,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Add to this action</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_AddBehavior_Desc" xml:space="preserve">
-    <value>Settings that hold while this action runs, like whom the actor looks at.</value>
+    <value>Provides per action overrides for specific actor settings, like the 'look at' setting.</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_RemoveModifier" xml:space="preserve">
     <value>Remove from this action</value>
@@ -1476,7 +1473,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Behavior</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_ModifierAlreadyAdded" xml:space="preserve">
-    <value>This action already has it.</value>
+    <value>This modifier was already added to the action.</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_AllModifiersAdded" xml:space="preserve">
     <value>This action already has everything that can be added.</value>

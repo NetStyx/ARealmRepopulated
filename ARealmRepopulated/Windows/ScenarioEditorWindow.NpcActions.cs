@@ -118,7 +118,7 @@ public partial class ScenarioEditorWindow {
             });
 
             form.StretchedRow(loc["ScenarioEditor_ActorData_Actions_AEmote_Target"],
-                () => DrawTargetCombo(emoteAction.Target, loc["ScenarioEditor_Target_Nobody"], target => emoteAction.Target = target),
+                () => DrawScenarioTargetCombo(emoteAction.Target, target => emoteAction.Target = target),
                 loc["ScenarioEditor_ActorData_Actions_AEmote_Target_Desc"]);
 
             if (emoteRow.TryGetPoseType(out var emotePoseType)) {
@@ -451,13 +451,14 @@ public partial class ScenarioEditorWindow {
         }
     }
 
-    private record TargetOption(string Label, ScenarioTarget? Target);
+    private record TargetOption(string Label, ScenarioTarget Target);
 
-    private void DrawTargetCombo(ScenarioTarget? target, string unsetLabel, Action<ScenarioTarget?> onChange, bool offersNobody = false) {
-        var unset = new TargetOption(unsetLabel, Target: null);
-        var nobody = new TargetOption(loc["ScenarioEditor_Target_Nobody"], new ScenarioTarget { Kind = ScenarioTargetKind.Nobody });
-        var player = new TargetOption(loc["ScenarioEditor_Target_Player"], new ScenarioTarget { Kind = ScenarioTargetKind.Player });
-        List<TargetOption> generalOptions = offersNobody ? [unset, nobody, player] : [unset, player];
+    private void DrawScenarioTargetCombo(ScenarioTarget target, Action<ScenarioTarget> onChange) {
+
+        List<TargetOption> generalOptions = [
+            new TargetOption(loc["ScenarioEditor_Target_None"], new ScenarioTarget { Kind = ScenarioTargetKind.None }),
+            new TargetOption(loc["ScenarioEditor_Target_Player"], new ScenarioTarget { Kind = ScenarioTargetKind.Player })
+        ];
 
         var actorOptions = ScenarioObject.Npcs
             .Where(npc => npc != SelectedScenarioNpc)
@@ -485,7 +486,7 @@ public partial class ScenarioEditorWindow {
             ImGui.Separator();
 
         foreach (var option in actorOptions) {
-            using var id = ImRaii.PushId(option.Target!.ActorIdentifier);
+            using var id = ImRaii.PushId(option.Target.ActorIdentifier);
             ArrpGuiLayout.Badge(FontAwesomeIcon.User, ImGui.GetStyle().Colors[(int)ImGuiCol.TextDisabled]);
             ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
             if (ImGui.Selectable(option.Label, option == selected))

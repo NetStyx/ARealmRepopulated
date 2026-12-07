@@ -51,14 +51,18 @@ public partial class ScenarioEditorWindow {
             using var id = ImRaii.PushId(i);
 
             ImGui.Dummy(ArrpGuiSpacing.VerticalSectionSpacing);
-            ArrpGuiLayout.HeaderRow("##arrpActionModifierHeader", () => {
-                ImGui.AlignTextToFramePadding();
-                ImGui.TextDisabled(_actionModifierUiRegistry[modifier].ShortName);
-            }, () => {
-                if (ImGuiComponents.IconButton("##arrpActionModifierRemove", FontAwesomeIcon.Trash))
-                    modifierToRemove = modifier;
-                ArrpGuiLayout.Tooltip(loc["ScenarioEditor_Inspector_Action_RemoveModifier"]);
-            });
+
+            ArrpGuiLayout.HeaderRow("##arrpActionModifierHeader",
+                content: () => {
+                    ImGui.AlignTextToFramePadding();
+                    ImGui.TextDisabled(_actionModifierUiRegistry[modifier].ShortName);
+                },
+                trailing: () => {
+                    if (ImGuiComponents.IconButton("##arrpActionModifierRemove", FontAwesomeIcon.Trash))
+                        modifierToRemove = modifier;
+                    ArrpGuiLayout.Tooltip(loc["ScenarioEditor_Inspector_Action_RemoveModifier"]);
+                }
+            );
 
             _actionModifierUiRegistry.Draw(modifier);
         }
@@ -69,11 +73,10 @@ public partial class ScenarioEditorWindow {
 
     private void DrawActionBehavior(ScenarioNpcActionBehavior behavior) {
         ArrpGuiForm.Draw("##arrpActionBehaviorForm", form => {
-            form.StretchedRow(loc["ScenarioEditor_Inspector_Action_LookAt"],
-                () => DrawTargetCombo(behavior.LookAt, loc["ScenarioEditor_Inspector_Action_LookAt_Default"], lookAt => behavior.LookAt = lookAt, offersNobody: true));
+            form.StretchedRow(loc["ScenarioEditor_Inspector_Action_LookAt"], () => DrawScenarioTargetCombo(behavior.LookAt, lookAt => behavior.LookAt = lookAt));
 
-            form.CheckboxRow(loc["ScenarioEditor_Inspector_Action_KeepBehavior"], behavior.KeepForRestOfRun,
-                keep => behavior.KeepForRestOfRun = keep, loc["ScenarioEditor_Inspector_Action_KeepBehavior_Desc"]);
+            form.CheckboxRow(loc["ScenarioEditor_Inspector_Action_KeepBehavior"], behavior.OverrideDefault,
+                set => behavior.OverrideDefault = set, loc["ScenarioEditor_Inspector_Action_KeepBehavior_Desc"]);
         });
     }
 
@@ -85,7 +88,7 @@ public partial class ScenarioEditorWindow {
                 Help = loc["ScenarioEditor_Inspector_Action_AddBehavior_Desc"],
             },
             create: () => new ScenarioNpcActionBehavior(),
-            summary: (b) => b.KeepForRestOfRun ? loc["ScenarioEditor_Outline_KeepsBehavior"] : string.Empty,
+            summary: (b) => b.OverrideDefault ? loc["ScenarioEditor_Outline_KeepsBehavior"] : string.Empty,
             draw: DrawActionBehavior);
     }
 }

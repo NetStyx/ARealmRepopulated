@@ -99,7 +99,7 @@ public class ScenarioNpcBehaviorData {
 }
 
 public enum ScenarioTargetKind {
-    Nobody,
+    None,
     Player,
     Actor
 }
@@ -117,11 +117,10 @@ public record ScenarioTarget {
 public abstract class ScenarioNpcActionModifier { }
 
 public class ScenarioNpcActionBehavior : ScenarioNpcActionModifier {
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ScenarioTarget? LookAt { get; set; }
+    public ScenarioTarget LookAt { get; set; } = new() { Kind = ScenarioTargetKind.None };
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool KeepForRestOfRun { get; set; }
+    public bool OverrideDefault { get; set; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$action")]
@@ -258,8 +257,7 @@ public class ScenarioNpcEmoteAction : ScenarioNpcAction {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public byte PoseState { get; set; } = 0;
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public ScenarioTarget? Target { get; set; }
+    public ScenarioTarget Target { get; set; } = new() { Kind = ScenarioTargetKind.None };
 
     [JsonIgnore]
     public override bool RequiresReadyActor => true;

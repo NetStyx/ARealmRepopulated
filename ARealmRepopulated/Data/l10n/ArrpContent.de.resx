@@ -1425,9 +1425,6 @@
   <data name="ScenarioEditor_Inspector_Action_LookAt" xml:space="preserve">
     <value>a</value>
   </data>
-  <data name="ScenarioEditor_Inspector_Action_LookAt_Default" xml:space="preserve">
-    <value>a</value>
-  </data>
   <data name="ScenarioEditor_Inspector_Action_KeepBehavior" xml:space="preserve">
     <value>a</value>
   </data>
@@ -1440,7 +1437,7 @@
   <data name="ScenarioEditor_ActorData_Actions_AEmote_Target_Desc" xml:space="preserve">
     <value>a</value>
   </data>
-  <data name="ScenarioEditor_Target_Nobody" xml:space="preserve">
+  <data name="ScenarioEditor_Target_None" xml:space="preserve">
     <value>a</value>
   </data>
   <data name="ScenarioEditor_Target_Player" xml:space="preserve">

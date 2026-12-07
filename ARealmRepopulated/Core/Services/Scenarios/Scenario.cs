@@ -157,13 +157,11 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
             log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Starting action '{CurrentAction.Action}'");
 
             if (CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>() is { } actionBehavior) {
-                if (actionBehavior.KeepForRestOfRun) {
-                    _behavior = _behavior with { LookAt = actionBehavior.LookAt ?? InitialBehavior.LookAt };
+                if (actionBehavior.OverrideDefault) {
+                    _behavior = _behavior with { LookAt = actionBehavior.LookAt };
                 }
 
-                if (actionBehavior.LookAt != null) {
-                    UpdateLookAt();
-                }
+                UpdateLookAt();
             }
         }
 
@@ -285,7 +283,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         }
 
         switch (target.Kind) {
-            case ScenarioTargetKind.Nobody:
+            case ScenarioTargetKind.None:
                 return true;
 
             case ScenarioTargetKind.Player:
