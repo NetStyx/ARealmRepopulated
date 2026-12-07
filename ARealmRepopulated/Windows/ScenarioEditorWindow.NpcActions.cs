@@ -453,7 +453,6 @@ public partial class ScenarioEditorWindow {
     private record TargetOption(string Label, ScenarioTarget Target);
 
     private void DrawScenarioTargetCombo(ScenarioTarget target, Action<ScenarioTarget> onChange) {
-
         List<TargetOption> generalOptions = [
             new TargetOption(loc["ScenarioEditor_Target_None"], new ScenarioTarget { Kind = ScenarioTargetKind.None }),
             new TargetOption(loc["ScenarioEditor_Target_Player"], new ScenarioTarget { Kind = ScenarioTargetKind.Player })

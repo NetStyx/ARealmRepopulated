@@ -1,7 +1,7 @@
 namespace ARealmRepopulated.Windows;
 
 /// <summary>
-/// Acts as a collection for all the different types of ui elements which are created by the user.
+/// Acts as a collection for all the different types of ui elements which the user can dynamically created during scenario editing.
 /// </summary>
 public sealed class TypeDisplayRegistry<TItem, TDisplay> where TItem : class where TDisplay : class {
     private readonly record struct Registration(TDisplay Display, Func<TItem, string> Summary, Action<TItem> Draw);
