@@ -1419,4 +1419,52 @@
   <data name="ScenarioEditor_ActorData_Link_Title" xml:space="preserve">
     <value>a</value>
   </data>
+  <data name="ScenarioEditor_Outline_KeepsBehavior" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_LookAt" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_KeepBehavior" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_KeepBehavior_Desc" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_AEmote_Target" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_AEmote_Target_Desc" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Target_None" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Target_Player" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Target_Missing" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Target_Missing_Desc" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_AddModifier" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_AddBehavior_Desc" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_RemoveModifier" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_Behavior" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ModifierAlreadyAdded" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_AllModifiersAdded" xml:space="preserve">
+    <value>a</value>
+  </data>
 </root>

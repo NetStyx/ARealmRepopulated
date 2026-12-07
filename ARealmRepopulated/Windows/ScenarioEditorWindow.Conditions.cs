@@ -22,13 +22,13 @@ public partial class ScenarioEditorWindow {
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
-        var hasEveryKind = _conditionUiRegistry.CreateAll().All(HasConditionOfKind);
-        using (ImRaii.Disabled(hasEveryKind)) {
+        var hasEveryType = _conditionUiRegistry.Types.All(HasConditionOfType);
+        using (ImRaii.Disabled(hasEveryType)) {
             if (ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Plus, loc["ScenarioEditor_Conditions_Add"])) {
                 ImGui.OpenPopup(AddConditionPopupId);
             }
         }
-        if (hasEveryKind)
+        if (hasEveryType)
             ArrpGuiLayout.Tooltip(loc["ScenarioEditor_Conditions_AllAdded"]);
 
         using (var popup = ArrpGuiLayout.Popup(AddConditionPopupId)) {
@@ -64,31 +64,31 @@ public partial class ScenarioEditorWindow {
     }
 
     private void DrawConditionSelection() {
-        foreach (var condition in _conditionUiRegistry.CreateAll()) {
-            DrawConditionSelectionEntry(condition);
+        foreach (var type in _conditionUiRegistry.Types) {
+            DrawConditionSelectionEntry(type);
         }
     }
 
-    private void DrawConditionSelectionEntry(ScenarioCondition condition) {
-        var isAdded = HasConditionOfKind(condition);
+    private void DrawConditionSelectionEntry(ConditionTypeDisplay type) {
+        var isAdded = HasConditionOfType(type);
         using (ImRaii.Disabled(isAdded)) {
-            if (ImGui.Selectable(_conditionUiRegistry.GetShortName(condition))) {
-                ScenarioObject.Conditions.Add(condition);
+            if (ImGui.Selectable(type.ShortName)) {
+                ScenarioObject.Conditions.Add(_conditionUiRegistry.Create(type));
             }
         }
-        ArrpGuiLayout.Tooltip(isAdded ? loc["ScenarioEditor_Conditions_AlreadyAdded"] : _conditionUiRegistry.GetHelp(condition));
+        ArrpGuiLayout.Tooltip(isAdded ? loc["ScenarioEditor_Conditions_AlreadyAdded"] : type.Help);
     }
 
-    private bool HasConditionOfKind(ScenarioCondition condition)
-        => ScenarioObject.Conditions.Any(c => c.GetType() == condition.GetType());
+    private bool HasConditionOfType(ConditionTypeDisplay type)
+        => ScenarioObject.Conditions.Any(c => _conditionUiRegistry[c] == type);
 
     private bool DrawCondition(ScenarioCondition condition) {
         var remove = false;
 
         ArrpGuiLayout.PanelHeader("##arrpConditionHeader",
-            _conditionUiRegistry.GetIcon(condition),
-            _conditionUiRegistry.GetShortName(condition),
-            _conditionUiRegistry.GetSummary(condition),
+            _conditionUiRegistry[condition].Icon,
+            _conditionUiRegistry[condition].ShortName,
+            _conditionUiRegistry.Summary(condition),
             trailing: () => {
                 DrawConditionNegateToggle(condition);
                 ImGui.SameLine(0, ArrpGuiSpacing.ButtonGroupSpacing);
@@ -96,7 +96,7 @@ public partial class ScenarioEditorWindow {
             });
 
         using (ImRaii.Disabled())
-            ImGui.TextWrapped(_conditionUiRegistry.GetHelp(condition));
+            ImGui.TextWrapped(_conditionUiRegistry[condition].Help);
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
@@ -204,29 +204,32 @@ public partial class ScenarioEditorWindow {
 
     private void RegisterConditionUi() {
         _conditionUiRegistry.Register(
+            new ConditionTypeDisplay {
+                Icon = FontAwesomeIcon.Clock,
+                ShortName = loc["ScenarioEditor_Conditions_CTime_Short"],
+                Help = loc["ScenarioEditor_Conditions_CTime_Desc"],
+            },
             create: () => new ScenarioEorzeaTimeCondition(),
-            icon: FontAwesomeIcon.Clock,
-            shortName: (c) => loc["ScenarioEditor_Conditions_CTime_Short"],
-            help: (c) => loc["ScenarioEditor_Conditions_CTime_Desc"],
             summary: DescribeTimeWindow,
-            draw: DrawEorzeaTimeCondition
-        );
+            draw: DrawEorzeaTimeCondition);
         _conditionUiRegistry.Register(
+            new ConditionTypeDisplay {
+                Icon = FontAwesomeIcon.CloudSun,
+                ShortName = loc["ScenarioEditor_Conditions_CWeather_Short"],
+                Help = loc["ScenarioEditor_Conditions_CWeather_Desc"],
+            },
             create: () => new ScenarioWeatherCondition(),
-            icon: FontAwesomeIcon.CloudSun,
-            shortName: (c) => loc["ScenarioEditor_Conditions_CWeather_Short"],
-            help: (c) => loc["ScenarioEditor_Conditions_CWeather_Desc"],
             summary: DescribeWeathers,
-            draw: DrawWeatherCondition
-        );
+            draw: DrawWeatherCondition);
         _conditionUiRegistry.Register(
+            new ConditionTypeDisplay {
+                Icon = FontAwesomeIcon.Dice,
+                ShortName = loc["ScenarioEditor_Conditions_CChance_Short"],
+                Help = loc["ScenarioEditor_Conditions_CChance_Desc"],
+            },
             create: () => new ScenarioChanceCondition(),
-            icon: FontAwesomeIcon.Dice,
-            shortName: (c) => loc["ScenarioEditor_Conditions_CChance_Short"],
-            help: (c) => loc["ScenarioEditor_Conditions_CChance_Desc"],
             summary: (c) => $"{(c.Negate ? 100f - c.Percent : c.Percent):0} %",
-            draw: DrawChanceCondition
-        );
+            draw: DrawChanceCondition);
     }
 
     private string DescribeTimeWindow(ScenarioEorzeaTimeCondition condition) {
@@ -238,7 +241,7 @@ public partial class ScenarioEditorWindow {
         => [.. ScenarioObject.Conditions.Where(c => c.IsConfigured)];
 
     private string DescribeConditions(List<ScenarioCondition> conditions)
-        => string.Join(", ", conditions.Select(_conditionUiRegistry.GetSummary));
+        => string.Join(", ", conditions.Select(_conditionUiRegistry.Summary));
 
     private string DescribeWeathers(ScenarioWeatherCondition condition) {
         if (condition.WeatherIds.Count == 0)
@@ -253,48 +256,8 @@ public partial class ScenarioEditorWindow {
     }
 }
 
-public sealed class ConditionUiRegistry {
-    public class ConditionTypeDisplayObject {
-        public FontAwesomeIcon Icon { get; set; } = FontAwesomeIcon.Question;
-        public Func<ScenarioCondition> Create { get; set; } = null!;
-        public Action<ScenarioCondition> Draw { get; set; } = (_) => { };
-        public Func<ScenarioCondition, string> NameResolver { get; set; } = (_) => string.Empty;
-        public Func<ScenarioCondition, string> HelpResolver { get; set; } = (_) => string.Empty;
-        public Func<ScenarioCondition, string> SummaryResolver { get; set; } = (_) => string.Empty;
-    }
-
-    private readonly Dictionary<Type, ConditionTypeDisplayObject> _handlers = [];
-    private readonly List<Type> _registrationOrder = [];
-
-    public void Register<T>(Func<T> create, FontAwesomeIcon icon, Func<T, string>? shortName = null, Func<T, string>? help = null, Func<T, string>? summary = null, Action<T>? draw = null) where T : ScenarioCondition {
-        if (!_handlers.ContainsKey(typeof(T)))
-            _registrationOrder.Add(typeof(T));
-
-        _handlers[typeof(T)] = new ConditionTypeDisplayObject {
-            Icon = icon,
-            Create = () => create(),
-            NameResolver = c => shortName != null ? shortName((T)c) : string.Empty,
-            HelpResolver = c => help != null ? help((T)c) : string.Empty,
-            SummaryResolver = c => summary != null ? summary((T)c) : string.Empty,
-            Draw = c => draw?.Invoke((T)c)
-        };
-    }
-
-    public IEnumerable<ScenarioCondition> CreateAll()
-        => _registrationOrder.Select(t => _handlers[t].Create());
-
-    public FontAwesomeIcon GetIcon(ScenarioCondition condition)
-        => _handlers[condition.GetType()].Icon;
-
-    public string GetShortName(ScenarioCondition condition)
-        => _handlers[condition.GetType()].NameResolver(condition);
-
-    public string GetHelp(ScenarioCondition condition)
-        => _handlers[condition.GetType()].HelpResolver(condition);
-
-    public string GetSummary(ScenarioCondition condition)
-        => _handlers[condition.GetType()].SummaryResolver(condition);
-
-    public void Draw(ScenarioCondition condition)
-        => _handlers[condition.GetType()].Draw(condition);
+public sealed class ConditionTypeDisplay {
+    public required FontAwesomeIcon Icon { get; init; }
+    public required string ShortName { get; init; }
+    public required string Help { get; init; }
 }

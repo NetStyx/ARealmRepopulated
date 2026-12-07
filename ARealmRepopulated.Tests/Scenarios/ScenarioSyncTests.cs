@@ -5,7 +5,6 @@ using Shouldly;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 
 namespace ARealmRepopulated.Tests.Scenarios;
 
@@ -23,13 +22,15 @@ public class ScenarioSyncTests {
         => new ScenarioNpcSyncAction { Enabled = enabled };
 
     private static ScenarioNpc Actor(params ScenarioNpcAction[] actions) {
-        var npc = new ScenarioNpc(NullPluginLog.Instance);
+        var npc = new ScenarioNpc(NullPluginLog.Instance, null!);
         npc.SetActions([.. actions]);
         return npc;
     }
 
     private static Scenario CreateScenario(params ScenarioNpc[] actors) {
         var scenario = new Scenario(NullPluginLog.Instance);
+        foreach (var actor in actors)
+            actor.Scenario = scenario;
         scenario.Npcs.AddRange(actors);
         return scenario;
     }
@@ -94,8 +95,7 @@ public class ScenarioSyncTests {
         var scenario = CreateScenario(actor);
         RunUntilFinished(scenario).ShouldNotBeNull();
 
-        typeof(Scenario).GetField("_state", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(scenario).ShouldBeOfType<ScenarioState>().CurrentScenarioSegment = 0;
+        typeof(Scenario).GetProperty(nameof(Scenario.CurrentScenarioSegment))!.SetValue(scenario, 0);
         scenario.Advance(Frame);
 
         actor.CurrentAction.Action.ShouldBeOfType<ScenarioNpcWaitingAction>();

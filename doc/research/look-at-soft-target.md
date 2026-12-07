@@ -107,3 +107,66 @@ if (<CurrentTargetMode>(this) == 5 /* ContentsReplay */) {
 It is the only writer of `TargetSystem+0xA0` - that is also the part that would require targetable characters to switch perspektive and execute the 'dangerous' path.
 
 Ah, and honorable mention to `CharacterSetupContainer.CopyFromCharacter`, which probably also copies the targets.
+
+## Targetable Emotes
+
+Emotes like `Dote` (the heart thingy that has a build-in aim bot) are meant to fly to your target. Targeting can be scary as outlined above, so lets check:
+
+```c
+// EmoteController::PlayEmote(EmoteController* this, uint emoteId, PlayEmoteOption* options)
+//   -> <EmoteController_StartEmote>(EmoteController* this, uint emoteId, PlayEmoteOption* options, FindChairInfo* chair)
+//     -> <IsLocalPlayer>(GameObject* obj, bool respectReplay, bool includeGPoseClone)
+// EmoteController::PlayEmote(EmoteController* this, uint emoteId, PlayEmoteOption* options)
+//   -> <EmoteController_StartEmote>(EmoteController* this, uint emoteId, PlayEmoteOption* options, FindChairInfo* chair)
+//     -> <EmoteController_PlayEmoteTimeline>(EmoteController* this, uint emoteId, Emote* row, bool skipIfPlaying, bool disableSitDown, GameObjectId target)
+// <FarEmoteVariants> is a constant table of four entries (emote, far emote, distance), read only in <EmoteController_StartEmote>.
+if (id != 0xe0000000) {
+  if (!<IsLocalPlayer>(this->OwnerObject, 1))
+    Character::SetSoftTargetId(this->OwnerObject, id);
+  target = GameObjectManager::ObjectArrays::GetObjectByGameObjectId(&objects, id);
+}
+for (entry : <FarEmoteVariants>) {   // Snowball, Dote, Splash ... 
+  if (entry.EmoteId == emoteId) {
+    if (target != 0 && GameObject::DistanceBetweenHitboxesXZ(this->OwnerObject, target) > entry.Distance)
+      emoteId = entry.FarEmoteId;    // Dote 146 becomes 147 beyond 15 yalms
+    break;
+  }
+}
+<EmoteController_PlayEmoteTimeline>(this, emoteId, row, 0, options->DisableSitDownAnimation, id);
+```
+The setters only way to the server is through the duty recorder - we checked that already, no issues there. The rest of the emote start leaves the target alone, as long as we keep `PlayEmoteOption.Flags = 1`. `0x01` skips the chat log message ("X dotes on you").
+
+As a side note: Turns out i was using PlayEmote wrong. I assumed `TargetId == 0` would equal `none` but the value for no target is actually 0xe0000000 - the same (oh wonder) we are using to clear the softtarget.
+
+### The emote timeline
+
+`<EmoteController_PlayEmoteTimeline>` puts the target into the timeline parameters and plays the emote through `TimelineContainer::PlayActionTimeline`. On the way down the sequencer, it turns the id into an object index and stores it on the scheduler timeline, where the timeline keys read it back.
+
+There are some intermittend functions that do a few calculations which take the height offset and sound volume into account, nothing that would be considered dangerous. Then there is a resolver of which one of its handlers works with the action effect key. That key applies the effects the server announced for an action at the moment its timeline gets there and, thats the point, for every target of the timeline. The code that applies a hit can reach `GameMain::ExecuteCommand` which might have sideeffects. But not to worry, it gets short circuted by the global sequence of the action, which the key hands over along with the target. The emote path writes a zero for the global sequence, whether there is a target or not:
+
+```c
+// EmoteController::PlayEmote(EmoteController* this, uint emoteId, PlayEmoteOption* options)
+//   -> <EmoteController_StartEmote>(EmoteController* this, uint emoteId, PlayEmoteOption* options, FindChairInfo* chair)
+//     -> <EmoteController_PlayEmoteTimeline>(EmoteController* this, uint emoteId, Emote* row, bool skipIfPlaying, bool disableSitDown, GameObjectId target)
+params.TargetId = target;   // +0x38
+params[0x40] = 0;           // global sequence
+
+// ActionEffectHandler::ApplyAllTargetEffects(ActionEffectHandler* this, uint globalSequence, byte targetIndex)
+if (globalSequence == 0) return;
+```
+
+## Turning toward the target
+To ensure that the actor which executes the emote faces the correct way, we have two options: turning it ourselves or telling the game to turn it for us. Telling the game to do it is straightforward as this is controlled by bit 2 of `PlayEmoteOption.Flags`. Setting it executes the following branch 
+```c
+// EmoteController::PlayEmote(EmoteController* this, uint emoteId, PlayEmoteOption* options)
+//   -> <EmoteController_StartEmote>(EmoteController* this, uint emoteId, PlayEmoteOption* options, FindChairInfo* chair)
+if ((options->Flags & 4) != 0 && row->Unknown5 && target != 0) {
+  // skipped for the actor itself and (mostly) for its own minion
+  // also skipped for emote mode 3 or 11 when the emote mode has the Camera flag
+  delta = target->Position - owner->Position;   // no turn at distance 0
+  if (owner->MoveController.Mode in 1..3)   // mode 1 is flying, 2 and 3 are unverified
+    <MoveController_StartModeTurn>(...);
+  else
+    <Character_TurnTo>(owner, &owner->Position, atan2(delta.X, delta.Z), &params);
+}
+```

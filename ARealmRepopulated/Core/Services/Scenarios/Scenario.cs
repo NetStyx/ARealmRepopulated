@@ -6,6 +6,7 @@ using ARealmRepopulated.Core.SpatialMath;
 using ARealmRepopulated.Data.Scenarios;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
+using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Common.Math;
 
 namespace ARealmRepopulated.Core.Services.Scenarios;
@@ -13,7 +14,8 @@ namespace ARealmRepopulated.Core.Services.Scenarios;
 public unsafe class Scenario(IPluginLog log) {
 
     public Guid ScenarioInstance { get; } = Guid.NewGuid();
-    public List<ScenarioNpc> Npcs { get; set; } = [];
+    public List<ScenarioNpc> Npcs { get; } = [];
+    public int CurrentScenarioSegment { get; private set; } = 0;
     public bool IsLooping { get; set; } = false;
     public ScenarioStatistics Statistics { get; } = new();
 
@@ -25,24 +27,23 @@ public unsafe class Scenario(IPluginLog log) {
         }
     } = TimeSpan.Zero;
 
-    private readonly ScenarioState _state = new();
     private double _currentDelay = 0;
     private bool _isWaitingForNextRun = false;
-    
+
     public bool HasStarted
-        => _state.CurrentScenarioSegment != 0;
+        => CurrentScenarioSegment != 0;
 
     public bool IsFinished
         => HasStarted && Npcs.All(n => n.CurrentAction.IsEmpty);
 
     public bool IsSyncing
         => Npcs.All(n => n.CurrentAction.IsSync || n.CurrentAction.IsEmpty);
-    
+
     public bool IsWaitingEndlessly
         => Npcs.Any(n => n.IsWaitingEndlessly);
 
     public bool IsEnding { get; set; }
-    
+
     public bool FadeOut() {
         Npcs.ForEach(n => n.Actor.Fade(-0.10f));
         return Npcs.All(n => n.Actor.IsFadedOut());
@@ -67,48 +68,53 @@ public unsafe class Scenario(IPluginLog log) {
         log.Debug($"[{ScenarioInstance.AsHexString()}] Starting next scenario loop");
         _isWaitingForNextRun = false;
         _currentDelay = 0;
-        _state.CurrentScenarioSegment = 0;
-        Npcs.ForEach(n => n.Actor.Reset());
+        CurrentScenarioSegment = 0;
+        Npcs.ForEach(n => n.Reset());
     }
 
     public void Advance(TimeSpan time) {
         Statistics.Tick(time);
         if (IsSyncing) {
-            log.Debug($"[{ScenarioInstance.AsHexString()}] [{_state.CurrentScenarioSegment}] Advancing to segment {_state.CurrentScenarioSegment + 1}");
-            _state.CurrentScenarioSegment++;
+            log.Debug($"[{ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] Advancing to segment {CurrentScenarioSegment + 1}");
+            CurrentScenarioSegment++;
         }
 
-        Npcs.ForEach(n => n.Advance(_state, time));
+        Npcs.ForEach(n => n.Advance(time));
 
         if (IsFinished) {
             Statistics.Lap();
         }
     }
 
-    public void Proximity(BattleChara* character) {
-        Npcs.ForEach(n => n.Proximity(character));
+    public void Proximity() {
+        Npcs.ForEach(n => n.Proximity());
     }
 }
 
-public class ScenarioState {
+public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
+
+    public string Identifier { get; set; } = "";
     public int CurrentScenarioSegment { get; set; } = 0;
-}
-
-public unsafe class ScenarioNpc(IPluginLog log) {
-
-    public Guid ScenarioInstance { get; set; } = Guid.Empty;
-    public int Id { get; set; } = 0;
     public string Name { get; set; } = "";
-    public int CurrentScenarioSegment { get; set; } = 0;
-    public ScenarioNpcBehaviorData Behavior { get; set; } = new();
+    public Scenario Scenario { get; set; } = null!;
+
+    public ScenarioNpcRunBehavior InitialBehavior {
+        get;
+        set {
+            field = value;
+            _behavior = value;
+        }
+    } = ScenarioNpcRunBehavior.Default;
+
+    private ScenarioNpcRunBehavior _behavior = ScenarioNpcRunBehavior.Default;
+
     public NpcActor Actor { get; set; } = null!;
 
     private readonly List<ScenarioNpcAction> _actions = [];
-
     private readonly Queue<ScenarioNpcAction> _scenarioActions = new();
 
     public ScenarioNpcActionExecution CurrentAction { get; private set; } = ScenarioNpcActionExecution.Default;
-    
+
     public bool IsWaitingEndlessly => CurrentAction.Action switch {
         ScenarioNpcWaitingAction => CurrentAction.IsEndless,
         ScenarioNpcEmoteAction emote => CurrentAction.IsEndless && (emote.Loop || Actor.IsLoopingEmote(emote.Emote)),
@@ -120,6 +126,8 @@ public unsafe class ScenarioNpc(IPluginLog log) {
     private readonly TimeSpan _proximityTimeout = TimeSpan.FromSeconds(15);
     private readonly float _proximityChatDistance = 10f;
     private readonly float _proximityLookDistance = 4f;
+
+    private GameObject* Player => (GameObject*)objectTable.LocalPlayer!.Address;
 
     public void SetActions(List<ScenarioNpcAction> actions) {
         var npcActions = actions.Where(a => a.Enabled).ToList();
@@ -137,13 +145,26 @@ public unsafe class ScenarioNpc(IPluginLog log) {
         _actions.AddRange(npcActions);
     }
 
-    public void Advance(ScenarioState state, TimeSpan time) {
-        if (CurrentAction.IsFinished || CurrentScenarioSegment != state.CurrentScenarioSegment) {
-            CurrentScenarioSegment = state.CurrentScenarioSegment;
+    public void Reset() {
+        Actor.Reset();
+        _behavior = InitialBehavior;
+    }
+
+    public void Advance(TimeSpan time) {
+        if (CurrentAction.IsFinished || CurrentScenarioSegment != Scenario.CurrentScenarioSegment) {
+            CurrentScenarioSegment = Scenario.CurrentScenarioSegment;
             CurrentAction = SetupNextAction();
-            log.Debug($"[{ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Id}:{Name}] Starting action '{CurrentAction.Action}'");
+            log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Starting action '{CurrentAction.Action}'");
+
+            if (CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>() is { } actionBehavior) {
+                if (actionBehavior.OverrideDefault) {
+                    _behavior = _behavior with { LookAt = actionBehavior.LookAt };
+                }
+
+                UpdateLookAt();
+            }
         }
-        
+
         if (CurrentAction.IsSync || CurrentAction.IsEmpty)
             return;
 
@@ -192,20 +213,10 @@ public unsafe class ScenarioNpc(IPluginLog log) {
         CurrentAction.IsStarted = true;
     }
 
-    public void Proximity(BattleChara* player) {
+    public void Proximity() {
+        UpdateLookAt();
 
-        var distance = Actor.GetDistanceTo(player->Position);
-
-        // Checked before the chat distance, otherwise a player who leaves quickly is never released.
-        if (Actor.CanTrack()) {
-            if (Behavior.TrackPlayer && distance <= _proximityLookDistance) {
-                Actor.LookAt(player);
-            } else {
-                Actor.LookAtNothing();
-            }
-        }
-
-        if (distance > _proximityChatDistance) {
+        if (Actor.GetDistanceTo(Player) > _proximityChatDistance) {
             CurrentAction.IsInProximity = false;
             return;
         }
@@ -240,6 +251,55 @@ public unsafe class ScenarioNpc(IPluginLog log) {
 
     }
 
+    private void UpdateLookAt() {
+        if (!Actor.CanTrack())
+            return;
+
+        if (CurrentAction.Action is ScenarioNpcEmoteAction emote && TryResolveScenarioTarget(emote.Target, out var emoteTarget) && emoteTarget != null)
+            return;
+
+        if (TryLookAt(CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>()?.LookAt) || TryLookAt(_behavior.LookAt))
+            return;
+
+        TryLookAt(InitialBehavior.LookAt);
+    }
+
+    private bool TryLookAt(ScenarioTarget? lookAt) {
+        if (!TryResolveScenarioTarget(lookAt, out var target))
+            return false;
+
+        if (target == null || (target == Player && Actor.GetDistanceTo(target) > _proximityLookDistance)) {
+            Actor.LookAtNothing();
+        } else {
+            Actor.LookAt(target);
+        }
+        return true;
+    }
+
+    private bool TryResolveScenarioTarget(ScenarioTarget? target, out GameObject* resolved) {
+        resolved = null;
+        if (target == null) {
+            return false;
+        }
+
+        switch (target.Kind) {
+            case ScenarioTargetKind.None:
+                return true;
+
+            case ScenarioTargetKind.Player:
+                resolved = Player;
+                return true;
+
+            case ScenarioTargetKind.Actor:
+                var actor = Scenario.Npcs.FirstOrDefault(n => n != this && n.Identifier == target.ActorIdentifier)?.Actor;
+                resolved = actor != null && actor.IsDrawn() ? (GameObject*)actor.Address : null;
+                return resolved != null;
+
+            default:
+                return false;
+        }
+    }
+
     private void AdvanceSpawn(ScenarioNpcSpawnAction _) {
         Actor.Spawn();
         CurrentAction.IsFinished = true;
@@ -256,7 +316,9 @@ public unsafe class ScenarioNpc(IPluginLog log) {
 
     private void AdvanceEmote(ScenarioNpcEmoteAction action, TimeSpan delta) {
         if (!CurrentAction.IsStarted || (action.Loop && !Actor.IsPlayingEmote(action.Emote, action.PoseState))) {
-            Actor.PlayEmote(action.Emote, action.InteractWithLayout);
+            var emoteTarget = TryResolveScenarioTarget(action.Target, out var target) ? target : null;
+
+            Actor.PlayEmote(action.Emote, action.InteractWithLayout, emoteTarget);
         }
 
         CurrentAction.CurrentDuration += (float)delta.TotalSeconds;
@@ -289,9 +351,9 @@ public unsafe class ScenarioNpc(IPluginLog log) {
         }
 
         CurrentAction.CurrentDuration += (float)delta.TotalSeconds;
-        
+
         if ((action.PoseState == 0 && CurrentAction.IsEndless) || CurrentAction.IsDurationExceeded) {
-            CurrentAction.IsFinished = true;            
+            CurrentAction.IsFinished = true;
         }
     }
 
@@ -315,7 +377,7 @@ public unsafe class ScenarioNpc(IPluginLog log) {
 
     private void AdvancePathMovement(ScenarioNpcPathAction action, TimeSpan delta) {
 
-        if (!CurrentAction.Pathfinder.IsPathReady) {            
+        if (!CurrentAction.Pathfinder.IsPathReady) {
             if (CurrentAction.IsFinished)
                 FinishMovement();
             return;
@@ -430,15 +492,15 @@ public unsafe class ScenarioNpc(IPluginLog log) {
 
                     execution.IsFinished = !execution.Pathfinder.Compile(pathPoints, pathAction.Tension, PathMovementIntegrationMode.CrossSingleBoundary);
                 } else {
-                    log.Warning($"[{ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Id}:{Name}] Skipping path action without points");
+                    log.Warning($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Skipping path action without points");
                     execution.IsFinished = true;
                 }
 
                 break;
 
-            case ScenarioNpcWaitingAction 
-                or ScenarioNpcTimelineAction 
-                or ScenarioNpcEmoteAction 
+            case ScenarioNpcWaitingAction
+                or ScenarioNpcTimelineAction
+                or ScenarioNpcEmoteAction
                 or ScenarioNpcIdleAction:
                 execution.TargetDuration = execution.Action.Duration;
                 break;
@@ -477,6 +539,10 @@ public unsafe class ScenarioNpc(IPluginLog log) {
 
         return false;
     }
+}
+
+public sealed record ScenarioNpcRunBehavior(ScenarioTarget LookAt) {
+    public static ScenarioNpcRunBehavior Default { get; } = new ScenarioNpcBehaviorData().ToRunBehavior();
 }
 
 public class ScenarioNpcActionExecution {

@@ -4,6 +4,7 @@ using ARealmRepopulated.Infrastructure;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
+using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using FFXIVClientStructs.FFXIV.Shader;
@@ -432,19 +433,20 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
         HideEmptySlots(file);
     }
 
-    private static void PlayEmoteInternal(BattleChara* character, uint emoteId) {
-
-        if (character->EmoteController.IsEmoting() && character->EmoteController.EmoteId == emoteId)
+    private static void PlayEmoteInternal(BattleChara* character, uint emoteId, GameObjectId target) {
+        var isSameTarget = target == NpcActor.NoTargetId || character->SoftTargetId == target;
+        if (character->EmoteController.IsEmoting() && character->EmoteController.EmoteId == emoteId && isSameTarget)
             return;
 
-        var emoteOption = new EmoteController.PlayEmoteOption { TargetId = 0, Flags = 1 };
+        // 5 = 0x01 (disable chat log) | 0x04 (turn toward target)
+        var emoteOption = new EmoteController.PlayEmoteOption { TargetId = target, Flags = 5 };
         character->EmoteController.PlayEmote(emoteId, &emoteOption);
     }
 
-    public void PlayEmote(BattleChara* character, Emote emoteEntry) {
+    public void PlayEmote(BattleChara* character, Emote emoteEntry, GameObjectId target) {
 
         SetBaseAnimationSpeed(character, 1f);
-        PlayEmoteInternal(character, emoteEntry.RowId);
+        PlayEmoteInternal(character, emoteEntry.RowId, target);
 
         character->EmoteController.CurrentPoseType = emoteEntry.GetPoseType();
         character->Timeline.IsWeaponDrawn = emoteEntry.DrawsWeapon;
@@ -464,7 +466,7 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
 
         log.Verbose($"Playing pose {poseType}/{poseState} via emote {poseEmote} on character {character->GetName()}");
 
-        PlayEmoteInternal(character, poseEmote);
+        PlayEmoteInternal(character, poseEmote, NpcActor.NoTargetId);
     }
 
     public void HoldEmotePose(BattleChara* character, Emote emoteEntry, byte poseState) {
@@ -503,7 +505,7 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
     }
 
     public void CancelEmote(BattleChara* character)
-        => PlayEmoteInternal(character, 0);
+        => PlayEmoteInternal(character, 0, NpcActor.NoTargetId);
 
     public bool IsPlayingEmote(BattleChara* character, ushort emoteId)
         => character->EmoteController.EmoteId == emoteId;

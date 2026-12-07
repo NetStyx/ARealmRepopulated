@@ -31,7 +31,7 @@ public unsafe class ScenarioOrchestrator(
     ScenarioConditionService conditionService) : IDisposable {
 
     private readonly Lock _scenarioActionLock = new();
-    private readonly IntervalTimer _proximityTimer = new(TimeSpan.FromSeconds(0.5));
+    private readonly IntervalTimer _proximityTimer = new(TimeSpan.FromSeconds(0.1));
     private readonly IntervalTimer _conditionTimer = new(TimeSpan.FromSeconds(1));
 
     public List<Orchestration> Orchestrations { get; private set; } = [];
@@ -174,7 +174,6 @@ public unsafe class ScenarioOrchestrator(
         scenario.IsLooping = data.Looping;
         scenario.DelayBetweenRuns = TimeSpan.FromSeconds(data.LoopDelay);
 
-        var scenarioNpcIndex = 0;
         foreach (var scenarioNpc in data.Npcs) {
 
             var definition = characterLinkService.ResolveDefinition(scenarioNpc);
@@ -187,16 +186,15 @@ public unsafe class ScenarioOrchestrator(
 
             var scenarioNpcObject = serviceProvider.GetRequiredService<ScenarioNpc>();
             scenarioNpcObject.Actor = npc;
-            scenarioNpcObject.Id = scenarioNpcIndex;
+            scenarioNpcObject.Identifier = scenarioNpc.Identifier;
             scenarioNpcObject.Name = definition.Name;
-            scenarioNpcObject.Behavior = scenarioNpc.Behavior;
-            scenarioNpcObject.ScenarioInstance = scenario.ScenarioInstance;
+            scenarioNpcObject.Scenario = scenario;
+            scenarioNpcObject.InitialBehavior = scenarioNpc.Behavior.ToRunBehavior();
             scenarioNpcObject.SetActions(scenarioNpc.Actions);
 
             npc.Draw();
 
             scenario.Npcs.Add(scenarioNpcObject);
-            scenarioNpcIndex++;
         }
         return scenario;
     }
@@ -255,7 +253,7 @@ public unsafe class ScenarioOrchestrator(
         var stateChanged = false;
 
         if (_proximityTimer.Tick(time))
-            ActiveOrchestrations.ToList().ForEach(s => s.Scenario!.Proximity((BattleChara*)objectTable.LocalPlayer!.Address));
+            ActiveOrchestrations.ToList().ForEach(s => s.Scenario!.Proximity());
 
         if (_conditionTimer.Tick(time)) {
             var snapshot = conditionService.TakeSnapshot();

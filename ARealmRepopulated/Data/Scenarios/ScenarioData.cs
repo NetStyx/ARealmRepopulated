@@ -1,3 +1,4 @@
+using ARealmRepopulated.Core.Native;
 using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Appearance;
 using ARealmRepopulated.Data.Characters;
@@ -67,6 +68,7 @@ public interface IScenarioMetaData {
 }
 
 public class ScenarioNpcData : ICharacterDefinition {
+    public string Identifier { get; set; } = NewIdentifier();
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? CharacterId { get; set; }
@@ -84,10 +86,41 @@ public class ScenarioNpcData : ICharacterDefinition {
     public List<ScenarioNpcAction> Actions { get; set; } = [];
     public ScenarioNpcBehaviorData Behavior { get; set; } = new();
     public Dictionary<string, string> AdditionalData { get; set; } = new();
+
+    public void RenewIdentifier()
+        => Identifier = NewIdentifier();
+
+    private static string NewIdentifier()
+        => Guid.NewGuid().AsHexString();
 }
 
 public class ScenarioNpcBehaviorData {
     public bool TrackPlayer { get; set; } = true;
+}
+
+public enum ScenarioTargetKind {
+    None,
+    Player,
+    Actor
+}
+
+public record ScenarioTarget {
+    public required ScenarioTargetKind Kind { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ActorIdentifier { get; init; }
+}
+
+// Optional parts that can be attached to an action
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$modifier")]
+[JsonDerivedType(typeof(ScenarioNpcActionBehavior), typeDiscriminator: "Behavior")]
+public abstract class ScenarioNpcActionModifier { }
+
+public class ScenarioNpcActionBehavior : ScenarioNpcActionModifier {
+    public ScenarioTarget LookAt { get; set; } = new() { Kind = ScenarioTargetKind.None };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OverrideDefault { get; set; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$action")]
@@ -113,12 +146,20 @@ public abstract class ScenarioNpcAction {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float Duration { get; set; } = 0f;
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public List<ScenarioNpcActionModifier> Modifiers { get; set; } = [];
+
     [JsonIgnore]
     public virtual bool CanHaveTalk => true;
+    [JsonIgnore]
+    public virtual bool CanHaveModifiers => true;
     [JsonIgnore]
     public virtual bool CanHaveDuration => true;
     [JsonIgnore]
     public virtual bool RequiresReadyActor => false;
+
+    public T? FindModifier<T>() where T : ScenarioNpcActionModifier
+        => Modifiers.OfType<T>().FirstOrDefault();
 }
 
 public enum ScenarioEndBehavior {
@@ -155,6 +196,8 @@ public class ScenarioNpcSpawnAction : ScenarioNpcAction {
     public override bool CanHaveTalk => false;
     [JsonIgnore]
     public override bool CanHaveDuration => false;
+    [JsonIgnore]
+    public override bool CanHaveModifiers => false;
 
     public override string ToString() => "Spawn";
 }
@@ -164,6 +207,8 @@ public class ScenarioNpcDespawnAction : ScenarioNpcAction {
     public override bool CanHaveTalk => false;
     [JsonIgnore]
     public override bool CanHaveDuration => false;
+    [JsonIgnore]
+    public override bool CanHaveModifiers => false;
 
     public override string ToString() => "Despawn";
 }
@@ -211,6 +256,8 @@ public class ScenarioNpcEmoteAction : ScenarioNpcAction {
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public byte PoseState { get; set; } = 0;
+
+    public ScenarioTarget Target { get; set; } = new() { Kind = ScenarioTargetKind.None };
 
     [JsonIgnore]
     public override bool RequiresReadyActor => true;
@@ -265,6 +312,8 @@ public class ScenarioNpcEmptyAction : ScenarioNpcAction {
     public override bool CanHaveTalk => false;
     [JsonIgnore]
     public override bool CanHaveDuration => false;
+    [JsonIgnore]
+    public override bool CanHaveModifiers => false;
 
     public override string ToString() => $"Empty";
 }
