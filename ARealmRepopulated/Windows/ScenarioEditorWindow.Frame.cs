@@ -519,7 +519,6 @@ public partial class ScenarioEditorWindow(
 
         DrawOutlineContextMenu(npc, action);
 
-        // A modifier with a summary shows its icon here, with the summary as tooltip.
         foreach (var modifier in action.Modifiers) {
             var modifierSummary = _actionModifierUiRegistry.Summary(modifier);
             if (string.IsNullOrEmpty(modifierSummary))

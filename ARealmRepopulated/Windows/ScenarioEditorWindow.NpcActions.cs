@@ -16,8 +16,6 @@ namespace ARealmRepopulated.Windows;
 
 public partial class ScenarioEditorWindow {
 
-    private const int PathPointListRows = 8;
-
     private void DrawActionSelection() {
 
         ImGui.TextDisabled(loc["ScenarioEditor_ActorData_Actions_Group_Timing"]);
@@ -168,10 +166,11 @@ public partial class ScenarioEditorWindow {
         if (pathAction.Points.Count == 0)
             return;
 
+        const int editorRows = 8;
         var style = ImGui.GetStyle();
         using (ImRaii.PushColor(ImGuiCol.ChildBg, style.Colors[(int)ImGuiCol.FrameBg]))
         using (ImRaii.PushStyle(ImGuiStyleVar.ChildRounding, style.FrameRounding))
-        using (var list = ImRaii.Child("##arrpPathActionPoints", new Vector2(0, ImGui.GetFrameHeightWithSpacing() * PathPointListRows), true, ImGuiWindowFlags.AlwaysVerticalScrollbar)) {
+        using (var list = ImRaii.Child("##arrpPathActionPoints", new Vector2(0, ImGui.GetFrameHeightWithSpacing() * editorRows), true, ImGuiWindowFlags.AlwaysVerticalScrollbar)) {
             if (list.Success) {
                 DrawPathPointList(pathAction);
             }
