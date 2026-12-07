@@ -1439,14 +1439,11 @@ This might impact performance. Ensure that the actions are valid for the actor o
   <data name="ScenarioEditor_Inspector_Action_LookAt_Default" xml:space="preserve">
     <value>Default</value>
   </data>
-  <data name="ScenarioEditor_Inspector_Action_LookAt_Desc" xml:space="preserve">
-    <value>Whom the actor looks at while this action runs. The player is looked at within {0} yalms, another actor always. An aimed emote keeps the head on its target while it plays. Default keeps the head tracking of the actor.</value>
-  </data>
   <data name="ScenarioEditor_Inspector_Action_KeepBehavior" xml:space="preserve">
-    <value>Keep for the rest of the run</value>
+    <value>Override default behavior</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_KeepBehavior_Desc" xml:space="preserve">
-    <value>From the start of this action on, the following actions use this behavior as their default too. Every new run starts over with the settings of the actor.</value>
+    <value>Every following action of this actor will respect the settings here until it is overriden again or the scenario restarts.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_AEmote_Target" xml:space="preserve">
     <value>Target</value>

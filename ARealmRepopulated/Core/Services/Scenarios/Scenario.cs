@@ -124,8 +124,8 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     };
 
     private readonly TimeSpan _proximityTimeout = TimeSpan.FromSeconds(15);
-    public const float ProximityLookDistance = 4f;
-    private const float ProximityChatDistance = 10f;
+    private readonly float _proximityChatDistance = 10f;
+    private readonly float _proximityLookDistance = 4f;
 
     private GameObject* Player => (GameObject*)objectTable.LocalPlayer!.Address;
 
@@ -218,7 +218,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     public void Proximity() {
         UpdateLookAt();
 
-        if (Actor.GetDistanceTo(Player) > ProximityChatDistance) {
+        if (Actor.GetDistanceTo(Player) > _proximityChatDistance) {
             CurrentAction.IsInProximity = false;
             return;
         }
@@ -270,7 +270,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (!TryResolveScenarioTarget(lookAt, out var target))
             return false;
 
-        if (target == null || (target == Player && Actor.GetDistanceTo(target) > ProximityLookDistance)) {
+        if (target == null || (target == Player && Actor.GetDistanceTo(target) > _proximityLookDistance)) {
             Actor.LookAtNothing();
         } else {
             Actor.LookAt(target);

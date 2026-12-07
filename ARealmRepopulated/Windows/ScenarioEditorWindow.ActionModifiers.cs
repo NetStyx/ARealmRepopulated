@@ -1,6 +1,5 @@
 using ARealmRepopulated.Core.ArrpGui.Components;
 using ARealmRepopulated.Core.ArrpGui.Style;
-using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Scenarios;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -71,8 +70,7 @@ public partial class ScenarioEditorWindow {
     private void DrawActionBehavior(ScenarioNpcActionBehavior behavior) {
         ArrpGuiForm.Draw("##arrpActionBehaviorForm", form => {
             form.StretchedRow(loc["ScenarioEditor_Inspector_Action_LookAt"],
-                () => DrawTargetCombo(behavior.LookAt, loc["ScenarioEditor_Inspector_Action_LookAt_Default"], lookAt => behavior.LookAt = lookAt, offersNobody: true),
-                loc["ScenarioEditor_Inspector_Action_LookAt_Desc", ScenarioNpc.ProximityLookDistance]);
+                () => DrawTargetCombo(behavior.LookAt, loc["ScenarioEditor_Inspector_Action_LookAt_Default"], lookAt => behavior.LookAt = lookAt, offersNobody: true));
 
             form.CheckboxRow(loc["ScenarioEditor_Inspector_Action_KeepBehavior"], behavior.KeepForRestOfRun,
                 keep => behavior.KeepForRestOfRun = keep, loc["ScenarioEditor_Inspector_Action_KeepBehavior_Desc"]);
