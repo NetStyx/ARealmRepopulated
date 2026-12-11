@@ -1470,12 +1470,42 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Remove from this action</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_Behavior" xml:space="preserve">
-    <value>Behavior</value>
+    <value>Modify Behavior</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_ModifierAlreadyAdded" xml:space="preserve">
     <value>This modifier was already added to the action.</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_AllModifiersAdded" xml:space="preserve">
     <value>This action already has everything that can be added.</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger" xml:space="preserve">
+    <value>Proximity Trigger</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_AddProximityTrigger_Desc" xml:space="preserve">
+    <value>Holds the action until the player comes close. The action, its talk and its duration start only then.</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode" xml:space="preserve">
+    <value>Wait</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Desc" xml:space="preserve">
+    <value>How long the actor waits for the player before this action. Until the player comes close, a scenario that ends after its run ends as soon as its conditions fail. With a time limit, the action is skipped when the player does not come close in time.</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Endless" xml:space="preserve">
+    <value>Until the player comes close</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_SkipAfterTimeLimit" xml:space="preserve">
+    <value>Up to a time limit, then skip the action</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Radius" xml:space="preserve">
+    <value>Radius</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_TimeLimit" xml:space="preserve">
+    <value>Time limit</value>
+  </data>
+  <data name="ScenarioEditor_Outline_ProximityTrigger_Endless" xml:space="preserve">
+    <value>Waits for the player.</value>
+  </data>
+  <data name="ScenarioEditor_Outline_ProximityTrigger_SkipAfterTimeLimit" xml:space="preserve">
+    <value>Waits for the player or skips the action.</value>
   </data>
 </root>

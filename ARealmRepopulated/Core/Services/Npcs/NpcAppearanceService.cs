@@ -444,12 +444,13 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
     }
 
     public void PlayEmote(BattleChara* character, Emote emoteEntry, GameObjectId target) {
+        var playedEmote = target == NpcActor.NoTargetId ? animationData.GetFarVariant(emoteEntry) : emoteEntry;
 
         SetBaseAnimationSpeed(character, 1f);
-        PlayEmoteInternal(character, emoteEntry.RowId, target);
+        PlayEmoteInternal(character, playedEmote.RowId, target);
 
-        character->EmoteController.CurrentPoseType = emoteEntry.GetPoseType();
-        character->Timeline.IsWeaponDrawn = emoteEntry.DrawsWeapon;
+        character->EmoteController.CurrentPoseType = playedEmote.GetPoseType();
+        character->Timeline.IsWeaponDrawn = playedEmote.DrawsWeapon;
     }
 
     // copies the behavior of /cpose ... but with a specific pose index to pick, rather then the next on in the cycle.
@@ -508,7 +509,7 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
         => PlayEmoteInternal(character, 0, NpcActor.NoTargetId);
 
     public bool IsPlayingEmote(BattleChara* character, ushort emoteId)
-        => character->EmoteController.EmoteId == emoteId;
+        => character->EmoteController.EmoteId == emoteId || animationData.IsFarVariantOf(character->EmoteController.EmoteId, emoteId);
 
     public void PlayTimeline(BattleChara* character, ushort timelineId) {
         log.Verbose($"Playing timeline {timelineId} on character {character->GetName()}");

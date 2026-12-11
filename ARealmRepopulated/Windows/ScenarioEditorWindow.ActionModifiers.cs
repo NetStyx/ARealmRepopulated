@@ -80,6 +80,46 @@ public partial class ScenarioEditorWindow {
         });
     }
 
+    private void DrawActionProximityTrigger(ScenarioNpcActionProximityTrigger proximityTrigger) {
+        ArrpGuiForm.Draw("##arrpActionProximityTriggerForm", form => {
+            form.Row(loc["ScenarioEditor_Inspector_Action_ProximityTrigger_Mode"], () => {
+                using var width = ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth * 2);
+                using var combo = ImRaii.Combo("##value", DescribeProximityTriggerMode(proximityTrigger.Mode));
+                if (!combo.Success)
+                    return;
+
+                foreach (var option in Enum.GetValues<ScenarioProximityTriggerMode>()) {
+                    if (ImGui.Selectable(DescribeProximityTriggerMode(option), proximityTrigger.Mode == option)) {
+                        proximityTrigger.Mode = option;
+                    }
+                }
+            }, loc["ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Desc"]);
+
+            form.Row(loc["ScenarioEditor_Inspector_Action_ProximityTrigger_Radius"], () => {
+                using var width = ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth);
+                var radius = proximityTrigger.Radius;
+                if (ImGui.InputFloat("y.##value", ref radius, step: 0.5f, format: "%.1f")) {
+                    proximityTrigger.Radius = Math.Max(radius, 0.5f);
+                }
+            });
+
+            form.Row(loc["ScenarioEditor_Inspector_Action_ProximityTrigger_TimeLimit"], () => {
+                using var disabled = ImRaii.Disabled(proximityTrigger.IsEndless);
+                using var width = ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth);
+                var timeLimit = proximityTrigger.TimeLimit;
+                if (ImGui.InputFloat("s.##value", ref timeLimit, step: 0.5f, format: "%.1f")) {
+                    proximityTrigger.TimeLimit = Math.Max(timeLimit, 0.5f);
+                }
+            });
+        });
+    }
+
+    private string DescribeProximityTriggerMode(ScenarioProximityTriggerMode mode) => mode switch {
+        ScenarioProximityTriggerMode.Endless => loc["ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Endless"],
+        ScenarioProximityTriggerMode.SkipAfterTimeLimit => loc["ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_SkipAfterTimeLimit"],
+        _ => mode.ToString()
+    };
+
     private void RegisterActionModifierUi() {
         _actionModifierUiRegistry.Register(
             new ActionModifierTypeDisplay {
@@ -90,6 +130,15 @@ public partial class ScenarioEditorWindow {
             create: () => new ScenarioNpcActionBehavior(),
             summary: (b) => b.OverrideDefault ? loc["ScenarioEditor_Outline_KeepsBehavior"] : string.Empty,
             draw: DrawActionBehavior);
+        _actionModifierUiRegistry.Register(
+            new ActionModifierTypeDisplay {
+                Icon = FontAwesomeIcon.UserClock,
+                ShortName = loc["ScenarioEditor_Inspector_Action_ProximityTrigger"],
+                Help = loc["ScenarioEditor_Inspector_Action_AddProximityTrigger_Desc"],
+            },
+            create: () => new ScenarioNpcActionProximityTrigger(),
+            summary: (t) => t.IsEndless ? loc["ScenarioEditor_Outline_ProximityTrigger_Endless"] : loc["ScenarioEditor_Outline_ProximityTrigger_SkipAfterTimeLimit"],
+            draw: DrawActionProximityTrigger);
     }
 }
 
