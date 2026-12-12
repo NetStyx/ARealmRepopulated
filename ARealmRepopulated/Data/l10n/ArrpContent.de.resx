@@ -327,9 +327,6 @@
   <data name="ScenarioEditor_ActorData_Actions_AIdle_PoseState" xml:space="preserve">
     <value>a</value>
   </data>
-  <data name="ScenarioEditor_ActorData_Actions_AIdle_PoseStateHint" xml:space="preserve">
-    <value>a</value>
-  </data>
   <data name="ScenarioEditor_ActorData_Actions_AIdle_ResetHint" xml:space="preserve">
     <value>a</value>
   </data>
@@ -352,9 +349,6 @@
     <value>a</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_AEmote_PoseState" xml:space="preserve">
-    <value>a</value>
-  </data>
-  <data name="ScenarioEditor_ActorData_Actions_AEmote_PoseStateHint" xml:space="preserve">
     <value>a</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ASpawn_Short" xml:space="preserve">
@@ -427,9 +421,6 @@
     <value>a</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Setup" xml:space="preserve">
-    <value>a</value>
-  </data>
-  <data name="ScenarioEditor_ActorData_Appearance_Setup_Desc" xml:space="preserve">
     <value>a</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Setup_PickNpc" xml:space="preserve">
@@ -774,9 +765,6 @@
   <data name="ScenarioEditor_Outline_Empty" xml:space="preserve">
     <value>a</value>
   </data>
-  <data name="ScenarioEditor_Outline_ScenarioNodeHint" xml:space="preserve">
-    <value>a</value>
-  </data>
   <data name="ScenarioEditor_Outline_AddAction" xml:space="preserve">
     <value>a</value>
   </data>
@@ -960,9 +948,6 @@
   <data name="ScenarioEditor_Conditions_CChance_Input_RollIntervalHint" xml:space="preserve">
     <value>a</value>
   </data>
-  <data name="ScenarioEditor_Conditions_CTime_Input_FromHint" xml:space="preserve">
-    <value>a</value>
-  </data>
   <data name="DtrBar_WaitingScenarios" xml:space="preserve">
     <value>a</value>
   </data>
@@ -1090,9 +1075,6 @@
     <value>a</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_ShowPreview" xml:space="preserve">
-    <value>a</value>
-  </data>
-  <data name="ScenarioEditor_ActorData_Appearance_ShowPreview_Desc" xml:space="preserve">
     <value>a</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_NoCustomize" xml:space="preserve">
@@ -1465,6 +1447,33 @@
     <value>a</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_AllModifiersAdded" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_AddProximityTrigger_Desc" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Endless" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_SkipAfterTimeLimit" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Radius" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_TimeLimit" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Outline_ProximityTrigger_Endless" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_Outline_ProximityTrigger_SkipAfterTimeLimit" xml:space="preserve">
     <value>a</value>
   </data>
 </root>

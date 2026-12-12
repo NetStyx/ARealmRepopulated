@@ -448,7 +448,6 @@ public partial class ScenarioEditorWindow(
         if (ImGui.Selectable($"{ScenarioTitle()}##outlineNode", SelectedScenarioNpc == null)) {
             ResetSelectedNpc();
         }
-        ArrpGuiLayout.Tooltip(loc["ScenarioEditor_Outline_ScenarioNodeHint"]);
     }
 
     private void DrawOutlineActorNode(ScenarioNpcData npc) {

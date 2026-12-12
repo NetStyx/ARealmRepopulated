@@ -114,6 +114,7 @@ public record ScenarioTarget {
 // Optional parts that can be attached to an action
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$modifier")]
 [JsonDerivedType(typeof(ScenarioNpcActionBehavior), typeDiscriminator: "Behavior")]
+[JsonDerivedType(typeof(ScenarioNpcActionProximityTrigger), typeDiscriminator: "ProximityTrigger")]
 public abstract class ScenarioNpcActionModifier { }
 
 public class ScenarioNpcActionBehavior : ScenarioNpcActionModifier {
@@ -121,6 +122,20 @@ public class ScenarioNpcActionBehavior : ScenarioNpcActionModifier {
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OverrideDefault { get; set; }
+}
+
+public class ScenarioNpcActionProximityTrigger : ScenarioNpcActionModifier {
+    public ScenarioProximityTriggerMode Mode { get; set; } = ScenarioProximityTriggerMode.Endless;
+    public float Radius { get; set; } = 5f;
+    public float TimeLimit { get; set; } = 5f;
+
+    [JsonIgnore]
+    public bool IsEndless => Mode == ScenarioProximityTriggerMode.Endless;
+}
+
+public enum ScenarioProximityTriggerMode {
+    Endless,
+    SkipAfterTimeLimit
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$action")]

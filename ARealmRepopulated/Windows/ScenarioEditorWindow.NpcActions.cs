@@ -59,7 +59,6 @@ public partial class ScenarioEditorWindow {
         ArrpGuiForm.Draw("##arrpIdleActionForm", form
             => DrawPoseStateRow(form, PoseType.Idle,
                 loc["ScenarioEditor_ActorData_Actions_AIdle_PoseState"],
-                loc["ScenarioEditor_ActorData_Actions_AIdle_PoseStateHint"],
                 idleAction.PoseState, poseState => idleAction.PoseState = poseState));
 
         if (idleAction.PoseState != 0 || idleAction.Duration != 0f)
@@ -122,7 +121,6 @@ public partial class ScenarioEditorWindow {
             if (emoteRow.TryGetPoseType(out var emotePoseType)) {
                 DrawPoseStateRow(form, emotePoseType,
                     loc["ScenarioEditor_ActorData_Actions_AEmote_PoseState"],
-                    loc["ScenarioEditor_ActorData_Actions_AEmote_PoseStateHint"],
                     emoteAction.PoseState, poseState => emoteAction.PoseState = poseState);
             }
 
@@ -492,7 +490,7 @@ public partial class ScenarioEditorWindow {
         }
     }
 
-    private void DrawPoseStateRow(ArrpGuiForm form, PoseType poseType, string label, string hint, byte value, Action<byte> onChange) {
+    private void DrawPoseStateRow(ArrpGuiForm form, PoseType poseType, string label, byte value, Action<byte> onChange) {
         var poseStateCount = animationData.GetPoseStateCount(poseType);
         if (poseStateCount <= 1)
             return;
@@ -503,7 +501,7 @@ public partial class ScenarioEditorWindow {
             if (ImGui.SliderInt("##value", ref poseState, 0, poseStateCount - 1)) {
                 onChange((byte)poseState);
             }
-        }, hint);
+        });
     }
 
 }

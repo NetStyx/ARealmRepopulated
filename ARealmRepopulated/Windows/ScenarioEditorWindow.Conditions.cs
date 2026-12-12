@@ -121,8 +121,7 @@ public partial class ScenarioEditorWindow {
         ArrpGuiForm.Draw("##arrpConditionTimeForm", form => {
 
             form.Row(loc["ScenarioEditor_Conditions_CTime_Input_From"],
-                () => DrawTimeOfDayInput(condition.Start, time => condition.Start = time),
-                help: loc["ScenarioEditor_Conditions_CTime_Input_FromHint"]);
+                () => DrawTimeOfDayInput(condition.Start, time => condition.Start = time));
 
             form.Row(loc["ScenarioEditor_Conditions_CTime_Input_Until"],
                 () => DrawTimeOfDayInput(condition.End, time => condition.End = time),

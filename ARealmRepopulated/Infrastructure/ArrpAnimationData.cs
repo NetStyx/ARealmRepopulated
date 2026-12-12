@@ -121,6 +121,22 @@ public partial class ArrpAnimationData(IPluginLog log, IDataManager dataManager)
     public Emote GetEmote(uint emoteId)
         => _emoteTypeSheet.GetRow(emoteId);
 
+    // Emotes can have a different animation when performed at a distance or without a target. 
+    // A "/dote" flies a certain fixed distance without a target, but if you target a player, it flies toward them.
+    // The client keeps a fixed table of emote, variant and distance, and swaps to the variant when the target is farther away.    
+    private static readonly Dictionary<uint, uint> FarEmoteVariants = new() {
+        [86] = 87,   // Snowball
+        [146] = 147, // Dote
+        [178] = 179, // Splash
+        [267] = 268, // All Saints Charm
+    };
+
+    public Emote GetFarVariant(Emote emote)
+        => FarEmoteVariants.TryGetValue(emote.RowId, out var variantId) ? GetEmote(variantId) : emote;
+
+    public bool IsFarVariantOf(uint playingEmoteId, uint emoteId)
+        => FarEmoteVariants.TryGetValue(emoteId, out var variantId) && variantId == playingEmoteId;
+
     public List<Emote> GetEmotes()
         => [.. _emoteTypeSheet];
 }
