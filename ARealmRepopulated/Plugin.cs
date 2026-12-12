@@ -13,7 +13,6 @@ using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Core.Services.Scenarios.Conditions;
 using ARealmRepopulated.Core.Services.Windows;
 using ARealmRepopulated.Data.Appearance;
-using ARealmRepopulated.Data.Location;
 using ARealmRepopulated.Infrastructure;
 using ARealmRepopulated.Windows;
 using Dalamud.Interface.ImGuiFileDialog;
@@ -29,14 +28,20 @@ namespace ARealmRepopulated;
 public sealed class Plugin(IDalamudPluginInterface pluginInterface, IFramework framework) : IAsyncDalamudPlugin {
     private ServiceProvider? _services;
     private ConfigWindow? _configWindow;
-    private OnboardingWindow? _onboardingWindow;
     private Action? _drawAction;
 
     public async Task LoadAsync(CancellationToken cancellationToken) {
-        var diWrapper = await pluginInterface.CreateAsync<DalamudDiWrapper>()
-            ?? throw new InvalidOperationException("Could not create dalamud service wrapper");
+        try {
+            await LoadAsyncInternal(cancellationToken);
+        } catch {
+            await DisposeAsync();
+            throw;
+        }
+    }
 
-        var serviceDescriptors = diWrapper.CreateServiceCollection()
+    private async Task LoadAsyncInternal(CancellationToken cancellationToken) {
+        var dalamudWrapper = await pluginInterface.CreateAsync<DalamudDiWrapper>();
+        var serviceDescriptors = dalamudWrapper.CreateServiceCollection()
             .AddSingleton(this)
             .AddSingleton(new WindowSystem("ARealmRepopulated"))
             .AddSingleton<ChatCommands>()
@@ -74,19 +79,21 @@ public sealed class Plugin(IDalamudPluginInterface pluginInterface, IFramework f
         _services = services;
 
         services.GetRequiredService<PluginConfigMigration>().Migrate();
+        services.GetRequiredService<ArrpTranslation>().SetLocale(CultureInfo.GetCultureInfo("en-us"));
         services.GetRequiredService<ArrpAnimationData>().Populate();
         services.GetRequiredService<ArrpModelData>().Populate();
         services.GetRequiredService<ArrpCharacterCreationData>().Populate();
         services.GetRequiredService<ChangelogService>().Initialize();
         services.GetRequiredService<ScenarioMigrator>().Initialize();
         services.GetRequiredService<NpcAppearanceDataParser>().Initialize();
+        services.GetRequiredService<CharacterFileManager>().StartMonitoring();
+        services.GetRequiredService<ScenarioFileManager>().StartMonitoring();
 
         cancellationToken.ThrowIfCancellationRequested();
 
         await framework.RunOnFrameworkThread(() => {
             var windows = services.GetRequiredService<WindowSystem>();
             var fileDialogManager = services.GetRequiredService<FileDialogManager>();
-            _onboardingWindow = services.GetRequiredService<OnboardingWindow>();
             _configWindow = services.GetRequiredService<ConfigWindow>();
 
             services.GetRequiredService<ArrpDtrControl>().Initialize();
@@ -94,30 +101,19 @@ public sealed class Plugin(IDalamudPluginInterface pluginInterface, IFramework f
             services.GetRequiredService<ScenarioOrchestrator>().Initialize();
             services.GetRequiredService<NpcServices>().Initialize();
             services.GetRequiredService<NpcNamePlateService>().Initialize();
-            services.GetRequiredService<ChatBubbleService>();
-            services.GetRequiredService<ArrpTranslation>().SetLocale(CultureInfo.GetCultureInfo("en-us"));
             services.EnableIntegrations();
 
             // set the event service to do a territory check cycle
-            var eventService = services.GetRequiredService<ArrpEventService>();
-            if (!services.GetRequiredService<PluginConfig>().OnboardingCompleted) {
-                eventService.OnTerritoryLoadFinished += RunOnboarding;
-            }
-            eventService.Arm();
+            services.GetRequiredService<ArrpEventService>().Arm();
 
             _drawAction = () => {
                 windows.Draw();
                 fileDialogManager.Draw();
             };
+
             pluginInterface.UiBuilder.Draw += _drawAction;
             pluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUI;
         });
-
-        // the file scans raise their events on the next tick, so the orchestrator has to be subscribed first
-        await Task.Run(() => {
-            services.GetRequiredService<CharacterFileManager>().StartMonitoring();
-            services.GetRequiredService<ScenarioFileManager>().StartMonitoring();
-        }, cancellationToken);
     }
 
     public async ValueTask DisposeAsync() {
@@ -128,11 +124,6 @@ public sealed class Plugin(IDalamudPluginInterface pluginInterface, IFramework f
             _services?.GetRequiredService<WindowSystem>().RemoveAllWindows();
             _services?.Dispose();
         });
-    }
-
-    private void RunOnboarding(LocationData _) {
-        _services?.GetRequiredService<ArrpEventService>().OnTerritoryLoadFinished -= RunOnboarding;
-        _onboardingWindow?.Toggle();
     }
 
     public void ToggleConfigUI()
