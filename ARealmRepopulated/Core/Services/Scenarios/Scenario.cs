@@ -223,7 +223,6 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         UpdateLookAt();
 
         if (CurrentAction.PendingProximityTrigger is { } proximityTrigger) {
-            // the talk belongs to the action, so it waits as well
             CurrentAction.IsPlayerInTriggerRadius = Actor.GetDistanceTo(Player) <= proximityTrigger.Radius;
             return;
         }
@@ -264,7 +263,6 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (!Actor.CanTrack())
             return;
 
-        // an emote with a target turns the actor toward it, but only once the action runs
         if (CurrentAction.PendingProximityTrigger == null && CurrentAction.Action is ScenarioNpcEmoteAction emote && TryResolveScenarioTarget(emote.Target, out var emoteTarget) && emoteTarget != null)
             return;
 
@@ -586,12 +584,10 @@ public class ScenarioNpcActionExecution {
     public bool IsStarted { get; set; } = false;
     public bool IsFinished { get; set; } = false;
 
-    // the proximity trigger of the action, until the player came close
     public ScenarioNpcActionProximityTrigger? PendingProximityTrigger { get; set; }
     public float ProximityTriggerWaitTime { get; set; }
     public bool IsPlayerInTriggerRadius { get; set; }
 
-    // a sync that still waits for the player does not count as reached yet
     public bool IsSync { get => Action is ScenarioNpcSyncAction && PendingProximityTrigger == null; }
     public bool IsEmpty { get => Action is ScenarioNpcEmptyAction; }
 
