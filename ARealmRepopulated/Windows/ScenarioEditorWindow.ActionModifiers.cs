@@ -93,7 +93,7 @@ public partial class ScenarioEditorWindow {
                         proximityTrigger.Mode = option;
                     }
                 }
-            }, loc["ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Desc"]);
+            });
 
             form.Row(loc["ScenarioEditor_Inspector_Action_ProximityTrigger_Radius"], () => {
                 using var width = ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth);

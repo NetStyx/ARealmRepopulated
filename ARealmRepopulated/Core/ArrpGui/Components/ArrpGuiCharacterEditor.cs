@@ -83,16 +83,12 @@ public class ArrpGuiCharacterEditor(
         if (ImGuiComponents.IconButton("##arrpCharacterPreview", FontAwesomeIcon.Eye, ShowPreview ? ArrpGuiColors.ArrpGreen : null)) {
             ShowPreview = !ShowPreview;
         }
-        ArrpGuiLayout.Tooltip($"{loc["ScenarioEditor_ActorData_Appearance_ShowPreview"]}\n\n{loc["ScenarioEditor_ActorData_Appearance_ShowPreview_Desc"]}");
+        ArrpGuiLayout.Tooltip(loc["ScenarioEditor_ActorData_Appearance_ShowPreview"]);
         ImGui.SameLine();
     }
 
     private void DrawSetupTab(ICharacterDefinition character) {
         ArrpGuiLayout.SectionHeader(loc["ScenarioEditor_ActorData_Appearance_Setup_Source"]);
-        using (ImRaii.Disabled())
-            ImGui.TextWrapped(loc["ScenarioEditor_ActorData_Appearance_Setup_Desc"]);
-
-        ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
         var isExternal = character.IsExternallyManaged();
         using (ImRaii.Disabled(isExternal))

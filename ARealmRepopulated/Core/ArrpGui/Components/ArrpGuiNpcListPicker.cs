@@ -1,8 +1,8 @@
 using ARealmRepopulated.Core.l10n;
 using ARealmRepopulated.Infrastructure;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility.Raii;
+using Dalamud.Utility;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
@@ -11,6 +11,7 @@ namespace ARealmRepopulated.Core.ArrpGui.Components;
 public class ArrpGuiNpcListPicker(ArrpNpcData npcData, ArrpTranslation loc) {
 
     private const string PopupName = "##ArrpNpcListPicker";
+    private const string BattleNpcSourceUrl = "https://github.com/Critical-Impact/LuminaSupplemental";
 
     private enum SourceFilter {
         All,
@@ -101,7 +102,10 @@ public class ArrpGuiNpcListPicker(ArrpNpcData npcData, ArrpTranslation loc) {
 
         ImGui.TextDisabled(loc["ArrpGuiPicker_Npc_SourceDisclaimer"]);
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(loc["ArrpGuiPicker_Npc_SourceDisclaimer_Source"]);
+        if (ImGui.SmallButton(loc["ArrpGuiPicker_Npc_SourceDisclaimer_Source"])) {
+            Util.OpenLink(BattleNpcSourceUrl);
+        }
+        ArrpGuiLayout.Tooltip(BattleNpcSourceUrl);
 
         return false;
     }

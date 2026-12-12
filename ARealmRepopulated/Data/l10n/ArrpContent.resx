@@ -221,7 +221,7 @@ You can disable this option if you do not plan on editing the scenarios.</value>
     <value>e.g. Garden/Guests</value>
   </data>
   <data name="ScenarioEditor_BaseData_Input_Group_Help" xml:space="preserve">
-    <value>Sorts the scenario into a group in the scenario list. Use / to nest groups, for example Garden/Guests. Leave it empty to keep the scenario at the top level.</value>
+    <value>Sorts the scenario into a group in the scenario list. Use / to nest groups.</value>
   </data>
   <data name="ScenarioEditor_BaseData_Input_Group_None" xml:space="preserve">
     <value>No groups yet</value>
@@ -230,7 +230,7 @@ You can disable this option if you do not plan on editing the scenarios.</value>
     <value>Loop / Delay</value>
   </data>
   <data name="ScenarioEditor_BaseData_Input_LoopingDelay" xml:space="preserve">
-    <value>Enable to restart the scenario automatically after it completes. Set the delay between the end of one run and the start of the next.</value>
+    <value>After a run, the actors stay where their last action left them until the delay is over, then jump back to their start spots and play again.</value>
   </data>
   <data name="ListWnd_Scenario_Action_Import_Desc" xml:space="preserve">
     <value>Import from clipboard</value>
@@ -280,12 +280,10 @@ Use it for models the game draws above or below the ground, like the ones that f
     <value>Put the model back onto the ground</value>
   </data>
   <data name="ScenarioEditor_ActorData_General_Input_GizmoTarget" xml:space="preserve">
-    <value>Move this with the marker in the world
-
-Only one of the two can be moved at a time, since both markers would otherwise sit in the same spot.</value>
+    <value>Move this with the marker in the debug overlay</value>
   </data>
   <data name="ScenarioEditor_ActorData_General_Input_GizmoTargetNoOverlay" xml:space="preserve">
-    <value>Turn the scenario overlay on in the settings to move this in the world</value>
+    <value>Enable the debug overlay in the settings to move this with a marker</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_WalkSpeed_Walking" xml:space="preserve">
     <value>Walking</value>
@@ -306,7 +304,7 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>yalms/s</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_WalkSpeed_CustomHint" xml:space="preserve">
-    <value>Travel speed in yalms per second (walking is 2.50, running 6.30, sprinting 9.45). The walking, running or sprinting animation closest to this speed is played and its playback rate scaled to match, so the footsteps stay in step with the actual movement.</value>
+    <value>Yalms per second. Walking is 2.50, running 6.30, sprinting 9.45. Uses the animation that best matches the speed.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ATalk_Short" xml:space="preserve">
     <value>Npc Talk</value>
@@ -332,9 +330,6 @@ Only one of the two can be moved at a time, since both markers would otherwise s
   <data name="ScenarioEditor_ActorData_Actions_AIdle_PoseState" xml:space="preserve">
     <value>Idle pose</value>
   </data>
-  <data name="ScenarioEditor_ActorData_Actions_AIdle_PoseStateHint" xml:space="preserve">
-    <value>Which standing idle pose the actor holds. 0 is the default idle.</value>
-  </data>
   <data name="ScenarioEditor_ActorData_Actions_AIdle_ResetHint" xml:space="preserve">
     <value>With the default pose and no duration the actor is only reset to its idle state and the action ends immediately. Use the wait action to have it stand around indefinitely.</value>
   </data>
@@ -359,9 +354,6 @@ Only one of the two can be moved at a time, since both markers would otherwise s
   <data name="ScenarioEditor_ActorData_Actions_AEmote_PoseState" xml:space="preserve">
     <value>Pose variant</value>
   </data>
-  <data name="ScenarioEditor_ActorData_Actions_AEmote_PoseStateHint" xml:space="preserve">
-    <value>Which variant of the pose this emote puts the actor into. 0 is the default pose.</value>
-  </data>
   <data name="ScenarioEditor_ActorData_Actions_ASpawn_Short" xml:space="preserve">
     <value>Spawn</value>
   </data>
@@ -372,7 +364,7 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>Despawn</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ADespawn_Desc" xml:space="preserve">
-    <value>Despawns the actor. This does not unload it but disables the drawing cycles.</value>
+    <value>Hides the actor until a Spawn action brings it back.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_AMove_Short" xml:space="preserve">
     <value>Move</value>
@@ -402,13 +394,13 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>Add Point</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_APath_AddPointHint" xml:space="preserve">
-    <value>Add a new point to the collection. If one was previously selected in the list, the new point is inserted below your selection.</value>
+    <value>Inserted below the selected point.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_APath_RemovePointHint" xml:space="preserve">
-    <value>Remove this point from the collection</value>
+    <value>Remove this point from the path</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_APath_SelectPointHint" xml:space="preserve">
-    <value>Select this point to edit it and show it in the overlay. New points are inserted below the selected one.</value>
+    <value>Select this point to edit it and show it in the debug overlay.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_APath_Position_CurrentLocationHint" xml:space="preserve">
     <value>Set to current location</value>
@@ -429,13 +421,10 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>Pauses continuation of the action list until every scenario actor has reached the same sync action</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_APath_TensionHint" xml:space="preserve">
-    <value>Defines how 'curvy' the npc will move along the path. A value of 0 equals drunk, a value of 1 means thunder. A value between 0.25 and 0.5 yields a natural response in normal circumstances.</value>
+    <value>Defines how 'curvy' the actor will move along the path. A value of 0 equals drunk, a value of 1 means thunder. A value between 0.25 and 0.5 yields a natural response in normal circumstances.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Setup" xml:space="preserve">
     <value>Setup</value>
-  </data>
-  <data name="ScenarioEditor_ActorData_Appearance_Setup_Desc" xml:space="preserve">
-    <value>Pick the appearance of the npc from an existing source.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Setup_PickNpc" xml:space="preserve">
     <value>Pick from nearby NPC</value>
@@ -489,7 +478,7 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>Voice</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Voice_Desc" xml:space="preserve">
-    <value>The voice the actor uses for emotes that come with a voice line. Taken over from a character file or a picked character if they have one.</value>
+    <value>The voice the actor uses for emotes that come with a voice line.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Voice_None" xml:space="preserve">
     <value>None</value>
@@ -603,7 +592,7 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>Title</value>
   </data>
   <data name="ScenarioEditor_ActorData_Manage_SelectIssue" xml:space="preserve">
-    <value>One of the actors does not have actions attached to it. A default wait action will be used, so the actor will do nothing. Scenario looping will be blocked until resolved.</value>
+    <value>This actor has no actions. It will not do anything and will block the scenario from continuing unless you add some.</value>
   </data>
   <data name="ListWnd_ObjectConsumption_ScenarioCount" xml:space="preserve">
     <value>Loaded Scenarios</value>
@@ -639,7 +628,7 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>Displays only the scenarios in the current location when selected.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ATimeline_AddTimelineSlot_CopyNpc_Desc" xml:space="preserve">
-    <value>Select the animation that is currently played by a nearby NPC.</value>
+    <value>Replaces the timelines of this action with what a nearby NPC plays right now.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_AEmote_InteractWithLayout" xml:space="preserve">
     <value>Allow interaction with environment</value>
@@ -672,7 +661,7 @@ Only one of the two can be moved at a time, since both markers would otherwise s
     <value>Snap to surface</value>
   </data>
   <data name="ScenarioEditor_ActorData_General_Input_SnapToSurface_Desc" xml:space="preserve">
-    <value>Tries to place the actor onto the nearest surface below it whenever the scenario starts a run, searching from a little above its stored height.
+    <value>Tries to place the actor onto the nearest surface below it whenever the scenario starts a run.
 
 Turn it off to keep the actor at exactly the position you set for it. This would allow you to place it on spots the game would not let it stand on usually.</value>
   </data>
@@ -695,7 +684,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>Leave appearance to other plugins</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Integration_Input_ExternalAppearance_Desc" xml:space="preserve">
-    <value>The actor always spawns with the default appearance, so another plugin can manage its look without the two working against each other. You should enable this for all actors that share the same stable actor key across scenarios.</value>
+    <value>The actor always spawns with the default appearance, so another plugin can manage its look without the two working against each other. You should enable this for all actors that share the same stable actor name across scenarios.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_ManagedExternally" xml:space="preserve">
     <value>The appearance of this actor is left to other plugins, as enabled by you in the Integration tab. It will always spawn with the default appearance which can then be altered externally, so modification here is no longer possible.</value>
@@ -710,13 +699,13 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>The battle NPCs are sourced by the community and might contain inaccuracies or missing entries.</value>
   </data>
   <data name="ArrpGuiPicker_Npc_SourceDisclaimer_Source" xml:space="preserve">
-    <value>https://github.com/Critical-Impact/LuminaSupplemental</value>
+    <value>Source</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_CScale" xml:space="preserve">
     <value>Actor scale</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_CScale_Desc" xml:space="preserve">
-    <value>Multiplies the height of the actor by this value. The slider covers the common range of 0.10 to 5.00. Ctrl+click the slider to type an exact value, which may be anywhere between 0.01 and 50.00.</value>
+    <value>Multiplies the height of the actor. Ctrl+click to type a value beyond the slider.</value>
   </data>
   <data name="ListWnd_Info_Title" xml:space="preserve">
     <value>Info</value>
@@ -781,9 +770,6 @@ Turn it off to keep the actor at exactly the position you set for it. This would
   <data name="ScenarioEditor_Outline_Empty" xml:space="preserve">
     <value>No actors yet. Use the add actor button to create one.</value>
   </data>
-  <data name="ScenarioEditor_Outline_ScenarioNodeHint" xml:space="preserve">
-    <value>Edit the scenario title, description, location and looping.</value>
-  </data>
   <data name="ScenarioEditor_Outline_AddAction" xml:space="preserve">
     <value>Add an action to the selected actor</value>
   </data>
@@ -818,7 +804,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>Enabled</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_EnabledHint" xml:space="preserve">
-    <value>Enables or disables this action. Only enabled actions are played when the scenario runs; disabled ones are skipped. You can also toggle an action by double clicking it in the outline.</value>
+    <value>Play this action. Double-click an action in the outline to switch it on or off.</value>
   </data>
   <data name="ScenarioEditor_Summary_Endless" xml:space="preserve">
     <value>endless</value>
@@ -875,7 +861,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>Hold Shift to enable this button. Deleting cannot be undone.</value>
   </data>
   <data name="ScenarioEditor_Header_CurrentTerritory" xml:space="preserve">
-    <value>You are in this scenario's area, so its actors spawn around you.</value>
+    <value>You are in the area of this scenario, so its actors spawn around you.</value>
   </data>
   <data name="ScenarioEditor_BaseData_General_Title" xml:space="preserve">
     <value>General</value>
@@ -914,7 +900,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>Invert</value>
   </data>
   <data name="ScenarioEditor_Conditions_Input_NegateHint" xml:space="preserve">
-    <value>Inverting means that when the original condition is fulfilled, it will be interpreted as not fulfilled, and vice versa.</value>
+    <value>Runs when the condition is not met, like every weather except rain.</value>
   </data>
   <data name="ScenarioEditor_Conditions_CTime_Short" xml:space="preserve">
     <value>Eorzea time</value>
@@ -929,7 +915,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>Until:</value>
   </data>
   <data name="ScenarioEditor_Conditions_CTime_Input_UntilHint" xml:space="preserve">
-    <value>Exclusive. A window that ends before it starts wraps around midnight, and setting both times to the same value covers the whole day.</value>
+    <value>For a night, set From after Until, like 20:00 until 04:00. The same time in both covers the whole day.</value>
   </data>
   <data name="ScenarioEditor_Conditions_CWeather_Short" xml:space="preserve">
     <value>Weather</value>
@@ -950,7 +936,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>When conditions fail</value>
   </data>
   <data name="ScenarioEditor_BaseData_Input_EndBehavior_Desc" xml:space="preserve">
-    <value>Defines what happens when the conditions of this scenario are no longer met while it runs. Finish the current run lets the actors finish their actions first. End immediately fades them out right away. Keep running only uses the conditions to start the scenario and keeps it running until the area is loaded again.</value>
+    <value>End immediately pulls the actors out mid action. Keep running lasts until the area loads again.</value>
   </data>
   <data name="ScenarioEditor_BaseData_Input_EndBehavior_Never" xml:space="preserve">
     <value>Keep running</value>
@@ -965,10 +951,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>Roll every</value>
   </data>
   <data name="ScenarioEditor_Conditions_CChance_Input_RollIntervalHint" xml:space="preserve">
-    <value>How long a roll is valid before the chance is rolled again. A longer interval keeps the scenario loaded, or unloaded, for longer stretches.</value>
-  </data>
-  <data name="ScenarioEditor_Conditions_CTime_Input_FromHint" xml:space="preserve">
-    <value>Drag the hours or minutes left or right to change them, or double-click to type. Minutes carry over into the hour.</value>
+    <value>A longer time keeps the actors there (or away) for longer stretches.</value>
   </data>
   <data name="DtrBar_WaitingScenarios" xml:space="preserve">
     <value>Waiting for conditions:</value>
@@ -993,7 +976,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
   </data>
   <data name="ListWnd_Scenario_LoopingTooFast" xml:space="preserve">
     <value>This scenario starts over almost instantly ({0}s. on average). A fixed delay has been added between runs.
-        
+
 This might impact performance. Ensure that the actions are valid for the actor or set a sensible delay between loops.</value>
   </data>
   <data name="ListWnd_Scenario_Action_Scan_Pending" xml:space="preserve">
@@ -1020,7 +1003,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Display actor name</value>
   </data>
   <data name="ScenarioEditor_ActorData_General_Input_NameDisplay_Desc" xml:space="preserve">
-    <value>Shows the name above the actor. Game default follows your nameplate setting for NPC names.</value>
+    <value>Game default follows your nameplate setting for NPC names.</value>
   </data>
   <data name="ScenarioEditor_ActorData_General_Input_NameDisplay_Never" xml:space="preserve">
     <value>Never</value>
@@ -1101,10 +1084,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>All slots</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_ShowPreview" xml:space="preserve">
-    <value>Show a preview</value>
-  </data>
-  <data name="ScenarioEditor_ActorData_Appearance_ShowPreview_Desc" xml:space="preserve">
-    <value>Shows this appearance on a temporary actor in front of you while you edit it. Your changes update it after a moment.</value>
+    <value>Show a preview in front of you</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_NoCustomize" xml:space="preserve">
     <value>This model has no character options. They only exist for human models.</value>
@@ -1191,7 +1171,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>NPC source</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Randomize_Source_Desc" xml:space="preserve">
-    <value>Where the look comes from. A location with too few NPCs uses all known NPCs instead.</value>
+    <value>A location with too few NPCs uses all known NPCs instead.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Appearance_Randomize_Source_All" xml:space="preserve">
     <value>All known NPCs</value>
@@ -1440,13 +1420,13 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Override default behavior</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_KeepBehavior_Desc" xml:space="preserve">
-    <value>Every following action of this actor will respect the settings here until it is overriden again or the scenario restarts.</value>
+    <value>Every following action of this actor will respect the settings here until it is overridden again or the scenario restarts.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_AEmote_Target" xml:space="preserve">
     <value>Target</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_AEmote_Target_Desc" xml:space="preserve">
-    <value>The target at which the action is aimed at, if the emote supports it.</value>
+    <value>Only for emotes that have a target.</value>
   </data>
   <data name="ScenarioEditor_Target_None" xml:space="preserve">
     <value>Nothing</value>
@@ -1464,7 +1444,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Add to this action</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_AddBehavior_Desc" xml:space="preserve">
-    <value>Provides per action overrides for specific actor settings, like the 'look at' setting.</value>
+    <value>Changes where the actor looks during this action.</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_RemoveModifier" xml:space="preserve">
     <value>Remove from this action</value>
@@ -1486,9 +1466,6 @@ This might impact performance. Ensure that the actions are valid for the actor o
   </data>
   <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode" xml:space="preserve">
     <value>Wait</value>
-  </data>
-  <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Desc" xml:space="preserve">
-    <value>How long the actor waits for the player before this action. Until the player comes close, a scenario that ends after its run ends as soon as its conditions fail. With a time limit, the action is skipped when the player does not come close in time.</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Endless" xml:space="preserve">
     <value>Until the player comes close</value>
