@@ -41,7 +41,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         _fileSystemWatcher.EnableRaisingEvents = true;
         _fileSystemWatcher.OnModified += _fileSystemWatcherFired;
 
-        ScanScenarioFiles(raiseEvents: true);
+        ScanScenarioFiles(raiseEvents: false);
     }
 
     public void StopMonitoring() {

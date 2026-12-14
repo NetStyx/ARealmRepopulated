@@ -12,10 +12,7 @@
         <ApplicableVersion>any</ApplicableVersion>
         <RepoUrl>https://github.com/NetStyx/ARealmRepopulated/</RepoUrl>
         <Tags>npc;flavor;customizable</Tags>
-        <CategoryTags>utility;social</CategoryTags>        
-        <LoadRequiredState>1</LoadRequiredState>
-        <LoadSync>true</LoadSync>
-        <CanUnloadAsync>false</CanUnloadAsync>
+        <CategoryTags>utility;social</CategoryTags>
         <ImageUrls>https://raw.githubusercontent.com/NetStyx/ARealmRepopulated/main/images/image1.png;https://raw.githubusercontent.com/NetStyx/ARealmRepopulated/main/images/image2.png;https://raw.githubusercontent.com/NetStyx/ARealmRepopulated/main/images/image3.png;https://raw.githubusercontent.com/NetStyx/ARealmRepopulated/main/images/image4.png</ImageUrls>
         <IconUrl>https://raw.githubusercontent.com/NetStyx/ARealmRepopulated/main/images/icon.png</IconUrl>
         <AcceptsFeedback>true</AcceptsFeedback>

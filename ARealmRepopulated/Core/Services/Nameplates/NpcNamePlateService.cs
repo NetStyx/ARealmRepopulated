@@ -26,7 +26,6 @@ namespace ARealmRepopulated.Core.Services.Nameplates;
 /// </remarks>
 public unsafe class NpcNamePlateService(
     IAddonLifecycle addonLifecycle,
-    IFramework framework,
     IGameConfig gameConfig,
     IObjectTable objectTable,
     NpcServices npcServices) : IDisposable {
@@ -188,6 +187,6 @@ public unsafe class NpcNamePlateService(
         addonLifecycle.UnregisterListener(AddonEvent.PreUpdate, NamePlateAddon, OnNamePlateUpdate);
         addonLifecycle.UnregisterListener(AddonEvent.PreFinalize, NamePlateAddon, OnNamePlateFinalize);
         
-        framework.RunOnFrameworkThread(Detach).Wait();
+        Detach();
     }
 }

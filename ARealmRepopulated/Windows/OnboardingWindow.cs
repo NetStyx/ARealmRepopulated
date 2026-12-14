@@ -37,11 +37,21 @@ public class OnboardingWindow(
         };
         loc.OnLocalizationChanged += UpdateWindowTitle;
         UpdateWindowTitle();
+
+        if (!config.OnboardingCompleted) {
+            eventService.OnTerritoryLoadFinished += OpenOnFirstTerritoryLoad;
+        }
     }
 
     public void Dispose() {
         loc.OnLocalizationChanged -= UpdateWindowTitle;
+        eventService.OnTerritoryLoadFinished -= OpenOnFirstTerritoryLoad;
         GC.SuppressFinalize(this);
+    }
+
+    private void OpenOnFirstTerritoryLoad(LocationData _) {
+        eventService.OnTerritoryLoadFinished -= OpenOnFirstTerritoryLoad;
+        IsOpen = true;
     }
 
     private void UpdateWindowTitle()
