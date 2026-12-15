@@ -6,7 +6,7 @@ namespace ARealmRepopulated.Core.Services.Scenarios.Migrations;
 [ScenarioMigration(Version = 8, Description = "Move the talk line of an action into the new talk object")]
 public class V8ScenarioMigration : IScenarioMigration {
 
-    // version 7 had no repeat setting: an action said its line once when it was timed, and every 15 s when waiting endlessly
+    // an action said its line once when it was timed, and every 15 s when waiting endlessly
     private static readonly HashSet<string> TimedActions = ["Waiting", "Timeline", "Emote", "Idle"];
 
     public void Upgrade(JsonObject jsonObject) {
