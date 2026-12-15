@@ -7,7 +7,7 @@ public sealed class ScenarioTalkTracker {
     private ScenarioNpcTalkData _talk = new();
     private DateTime _lastTalkTime = DateTime.MinValue;
 
-    public void StartAction(ScenarioNpcTalkData talk) {
+    public void Track(ScenarioNpcTalkData talk) {
         _talk = talk;
         _lastTalkTime = DateTime.MinValue;
     }
