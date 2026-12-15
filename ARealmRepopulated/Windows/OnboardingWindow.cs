@@ -136,11 +136,11 @@ public class OnboardingWindow(
 
         introductionNpc.Actions.Add(new ScenarioNpcSpawnAction { });
         introductionNpc.Actions.Add(new ScenarioNpcWaitingAction { Duration = 2 });
-        introductionNpc.Actions.Add(new ScenarioNpcEmoteAction { Emote = 16, NpcTalk = loc["OnboardingWnd_Scenario_Npc_Greeting"] });
-        introductionNpc.Actions.Add(new ScenarioNpcEmoteAction { Emote = 5, NpcTalk = loc["OnboardingWnd_Scenario_Npc_Intro", introductionNpc.Name], Loop = false, Duration = 7 });
-        introductionNpc.Actions.Add(new ScenarioNpcWaitingAction { Duration = 7, NpcTalk = loc["OnboardingWnd_Scenario_Npc_Explain1"] });
-        introductionNpc.Actions.Add(new ScenarioNpcWaitingAction { Duration = 7, NpcTalk = loc["OnboardingWnd_Scenario_Npc_Explain2"] });
-        introductionNpc.Actions.Add(new ScenarioNpcEmoteAction { Emote = 18, NpcTalk = loc["OnboardingWnd_Scenario_Npc_Outro"] });
+        introductionNpc.Actions.Add(new ScenarioNpcEmoteAction { Emote = 16, Talk = new() { Text = loc["OnboardingWnd_Scenario_Npc_Greeting"] } });
+        introductionNpc.Actions.Add(new ScenarioNpcEmoteAction { Emote = 5, Talk = new() { Text = loc["OnboardingWnd_Scenario_Npc_Intro", introductionNpc.Name], Repeat = ScenarioTalkRepeat.Once }, Loop = false, Duration = 7 });
+        introductionNpc.Actions.Add(new ScenarioNpcWaitingAction { Duration = 7, Talk = new() { Text = loc["OnboardingWnd_Scenario_Npc_Explain1"], Repeat = ScenarioTalkRepeat.Once } });
+        introductionNpc.Actions.Add(new ScenarioNpcWaitingAction { Duration = 7, Talk = new() { Text = loc["OnboardingWnd_Scenario_Npc_Explain2"], Repeat = ScenarioTalkRepeat.Once } });
+        introductionNpc.Actions.Add(new ScenarioNpcEmoteAction { Emote = 18, Talk = new() { Text = loc["OnboardingWnd_Scenario_Npc_Outro"] } });
         introductionNpc.Actions.Add(new ScenarioNpcMovementAction { TargetPosition = playerPos.Forward(playerYaw, 10f), Speed = NpcSpeed.Running });
         introductionNpc.Actions.Add(new ScenarioNpcDespawnAction { });
 

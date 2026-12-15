@@ -307,7 +307,31 @@ Use it for models the game draws above or below the ground, like the ones that f
     <value>Yalms per second. Walking is 2.50, running 6.30, sprinting 9.45. Uses the animation that best matches the speed.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ATalk_Short" xml:space="preserve">
-    <value>Npc Talk</value>
+    <value>Talk</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalk_Line" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Short" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Desc" xml:space="preserve">
+    <value>How often the actor says its line while you are close. The seconds next to it are the pause after a line. "After the player returns" suits a shopkeeper who calls out as you pass the stall, but not again while you browse.</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_WhilePlayerIsClose" xml:space="preserve">
+    <value>While the player stays close</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_AfterPlayerReturns" xml:space="preserve">
+    <value>After the player returns</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Once" xml:space="preserve">
+    <value>Once</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Interval" xml:space="preserve">
+    <value>Pause after each line</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_NoLine" xml:space="preserve">
+    <value>Write a line in Talk first.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ADuration_Short" xml:space="preserve">
     <value>Duration</value>

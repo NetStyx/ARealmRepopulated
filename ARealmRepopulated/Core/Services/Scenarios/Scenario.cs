@@ -123,7 +123,6 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         _ => false,
     };
 
-    private readonly TimeSpan _proximityTimeout = TimeSpan.FromSeconds(15);
     private readonly float _proximityChatDistance = 10f;
     private readonly float _proximityLookDistance = 4f;
 
@@ -227,36 +226,32 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
             return;
         }
 
-        if (Actor.GetDistanceTo(Player) > _proximityChatDistance) {
+        var isPlayerInTalkRange = Actor.GetDistanceTo(Player) <= _proximityChatDistance;
+        var hasPlayerArrived = isPlayerInTalkRange && !CurrentAction.IsPlayerInTalkRange;
+        CurrentAction.IsPlayerInTalkRange = isPlayerInTalkRange;
+        if (!isPlayerInTalkRange) {
             return;
         }
 
-        var proximityText = CurrentAction.Action.NpcTalk;
-        if (string.IsNullOrWhiteSpace(proximityText)) {
+        var talk = CurrentAction.Action.Talk;
+        if (string.IsNullOrWhiteSpace(talk.Text)) {
             return;
         }
 
-        if (CurrentAction.IsEndless) {
-            if (DateTime.Now - CurrentAction.LastProximityAction < _proximityTimeout) {
-                return;
-            }
-            CurrentAction.ProximityExecuted = false;
-        } else if (CurrentAction.ProximityExecuted) {
+        var now = DateTime.Now;
+        if (!CurrentAction.IsTalkDue(talk, hasPlayerArrived, now)) {
             return;
         }
-
-        CurrentAction.ProximityExecuted = true;
 
         float wordsPerMinute = 150;
-        float wordsInText = proximityText.Split(' ').Length + 1;
+        float wordsInText = talk.Text.Split(' ').Length + 1;
 
         var duration = wordsInText / wordsPerMinute * 60;
         if (duration < 1)
             duration = 1;
 
-        Actor.Talk(proximityText, duration);
-        CurrentAction.LastProximityAction = DateTime.Now;
-
+        Actor.Talk(talk.Text, duration);
+        CurrentAction.LastTalkTime = now;
     }
 
     private void UpdateLookAt() {
@@ -591,10 +586,23 @@ public class ScenarioNpcActionExecution {
     public bool IsSync { get => Action is ScenarioNpcSyncAction && PendingProximityTrigger == null; }
     public bool IsEmpty { get => Action is ScenarioNpcEmptyAction; }
 
-    public DateTime LastProximityAction { get; set; } = DateTime.MinValue;
-    public bool ProximityExecuted { get; set; } = false;
+    public DateTime? LastTalkTime { get; set; }
+    public bool IsPlayerInTalkRange { get; set; }
     public required ScenarioNpcAction Action { get; set; }
 
     public PathMovementRuntime Pathfinder { get; set; } = new PathMovementRuntime();
+
+    public bool IsTalkDue(ScenarioNpcTalkData talk, bool hasPlayerArrived, DateTime now) {
+        if (LastTalkTime is not { } lastTalkTime)
+            return true;
+
+        var isSilenceOver = now - lastTalkTime >= TimeSpan.FromSeconds(talk.RepeatInterval);
+        return talk.Repeat switch {
+            ScenarioTalkRepeat.WhilePlayerIsClose => isSilenceOver,
+            ScenarioTalkRepeat.AfterPlayerReturns => isSilenceOver && hasPlayerArrived,
+            ScenarioTalkRepeat.Once => false,
+            _ => false,
+        };
+    }
 
 }

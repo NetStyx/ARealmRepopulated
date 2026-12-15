@@ -138,6 +138,25 @@ public enum ScenarioProximityTriggerMode {
     SkipAfterTimeLimit
 }
 
+// The line an actor says in a chat bubble while an action runs, an empty text means no line
+public class ScenarioNpcTalkData {
+    public string Text { get; set; } = "";
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ScenarioTalkRepeat Repeat { get; set; } = ScenarioTalkRepeat.WhilePlayerIsClose;
+
+    // seconds of silence after each line, used by every mode but Once
+    [DefaultValue(15f)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float RepeatInterval { get; set; } = 15f;
+}
+
+public enum ScenarioTalkRepeat {
+    WhilePlayerIsClose,
+    AfterPlayerReturns,
+    Once
+}
+
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$action")]
 [JsonDerivedType(typeof(ScenarioNpcSpawnAction), typeDiscriminator: "Spawn")]
 [JsonDerivedType(typeof(ScenarioNpcDespawnAction), typeDiscriminator: "Despawn")]
@@ -154,9 +173,7 @@ public abstract class ScenarioNpcAction {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Enabled { get; set; } = true;
 
-    [DefaultValue("")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public string NpcTalk { get; set; } = "";
+    public ScenarioNpcTalkData Talk { get; set; } = new();
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float Duration { get; set; } = 0f;

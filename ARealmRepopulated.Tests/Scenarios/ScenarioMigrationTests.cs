@@ -166,6 +166,30 @@ public class ScenarioMigrationTests {
         scenario.Npcs.Select(n => n.Appearance.Mouth.GetValueOrDefault()).ShouldBe(before);
     }
 
+    [Fact]
+    public void ScenarioMigration_MovesTheLineIntoTalk_AndKeepsHowOftenItRepeats() {
+        var jsonObject = JsonNode.Parse("""
+            { "Npcs": [ { "Actions": [
+                { "$action": "Emote", "Emote": 5, "NpcTalk": "Once, it ran for a set time", "Duration": 7 },
+                { "$action": "Waiting", "NpcTalk": "Again and again, it had no end" },
+                { "$action": "Movement", "NpcTalk": "Again and again, its duration never counted", "Duration": 4 },
+                { "$action": "Waiting", "Duration": 3 }
+            ] } ] }
+            """)!.AsObject();
+
+        new V8ScenarioMigration().Upgrade(jsonObject);
+
+        jsonObject["Npcs"]![0]!["Actions"]!.AsArray().ShouldAllBe(action => !action!.AsObject().ContainsKey("NpcTalk"));
+        var actions = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults).ShouldNotBeNull().Npcs.ShouldHaveSingleItem().Actions;
+        actions[0].Talk.Text.ShouldBe("Once, it ran for a set time");
+        actions[0].Talk.Repeat.ShouldBe(ScenarioTalkRepeat.Once);
+        actions[1].Talk.Text.ShouldBe("Again and again, it had no end");
+        actions[1].Talk.Repeat.ShouldBe(ScenarioTalkRepeat.WhilePlayerIsClose);
+        actions[2].Talk.Repeat.ShouldBe(ScenarioTalkRepeat.WhilePlayerIsClose);
+        actions[3].Talk.Text.ShouldBeEmpty();
+        actions.ShouldAllBe(action => action.Talk.RepeatInterval == 15f);
+    }
+
     private static JsonObject ReadScenario(string fileName)
         => JsonNode.Parse(TestHelper.ReadEmbeddedResource(fileName))!.AsObject();
 
