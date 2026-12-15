@@ -3,12 +3,11 @@ using System.Text.Json.Nodes;
 
 namespace ARealmRepopulated.Core.Services.Scenarios.Migrations;
 
-[ScenarioMigration(Version = 8, Description = "Move the line of an action into Talk, and keep its repeat as it was: an action that ran for a set duration said its line once")]
+[ScenarioMigration(Version = 8, Description = "Move the talk line of an action into the new talk object")]
 public class V8ScenarioMigration : IScenarioMigration {
 
-    // version 7 had no repeat setting: an action said its line once when it ran for a set Duration,
-    // and every 15 s otherwise. Only these actions counted their Duration.
-    private static readonly HashSet<string> TimedActionKinds = ["Waiting", "Timeline", "Emote", "Idle"];
+    // version 7 had no repeat setting: an action said its line once when it was timed, and every 15 s when waiting endlessly
+    private static readonly HashSet<string> TimedActions = ["Waiting", "Timeline", "Emote", "Idle"];
 
     public void Upgrade(JsonObject jsonObject) {
         foreach (var npc in jsonObject["Npcs"]?.AsArray() ?? []) {
@@ -27,7 +26,7 @@ public class V8ScenarioMigration : IScenarioMigration {
 
         var kind = action["$action"].GetStringOrNull() ?? "";
         var duration = action["Duration"].GetFloatOrNull() ?? 0f;
-        if (TimedActionKinds.Contains(kind) && duration > 0)
+        if (TimedActions.Contains(kind) && duration > 0)
             talk["Repeat"] = "Once";
 
         action["Talk"] = talk;

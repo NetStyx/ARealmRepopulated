@@ -12,8 +12,8 @@ public sealed class ScenarioTalkTracker {
         _lastTalkTime = DateTime.MinValue;
     }
 
-    public bool TryStartTalk(PlayerRange talkRange) {
-        if (!talkRange.IsPlayerInside || string.IsNullOrWhiteSpace(_talk.Text))
+    public bool TryStartTalk(ProximityRange talkRange) {
+        if (!talkRange.IsPlayerInRange || string.IsNullOrWhiteSpace(_talk.Text))
             return false;
 
         var now = DateTime.Now;

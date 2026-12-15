@@ -309,8 +309,8 @@ Use it for models the game draws above or below the ground, like the ones that f
   <data name="ScenarioEditor_ActorData_Actions_ATalk_Short" xml:space="preserve">
     <value>Talk</value>
   </data>
-  <data name="ScenarioEditor_ActorData_Actions_ATalk_Line" xml:space="preserve">
-    <value>Line</value>
+  <data name="ScenarioEditor_ActorData_Actions_ATalk_Text" xml:space="preserve">
+    <value>Text</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Short" xml:space="preserve">
     <value>Repeat</value>
@@ -323,12 +323,6 @@ Use it for models the game draws above or below the ground, like the ones that f
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Once" xml:space="preserve">
     <value>Once</value>
-  </data>
-  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Interval" xml:space="preserve">
-    <value>Pause after each line</value>
-  </data>
-  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_NoLine" xml:space="preserve">
-    <value>Write a line in Talk first.</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ADuration_Short" xml:space="preserve">
     <value>Duration</value>
@@ -744,7 +738,7 @@ Turn it off to keep the actor at exactly the position you set for it. This would
     <value>Welcome to A Realm Repopulated</value>
   </data>
   <data name="ListWnd_Info_Help_Intro" xml:space="preserve">
-    <value>Place your own flavor actors in the world and let them play out small scenarios: walk a path, play an emote, say a line, and start over. Everything happens on your own client. Other players never see your actors, and nothing is sent to the server.</value>
+    <value>Place your own flavor actors in the world and let them play out small scenarios: walk a path, play an emote, say a few words, and start over. Everything happens on your own client. Other players never see your actors, and nothing is sent to the server.</value>
   </data>
   <data name="ListWnd_Info_Help_QuickStart" xml:space="preserve">
     <value>Quick start</value>

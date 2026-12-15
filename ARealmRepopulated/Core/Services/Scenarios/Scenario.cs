@@ -125,8 +125,8 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
 
     private readonly ScenarioTalkTracker _talkTracker = new();
 
-    private readonly PlayerRange _talkRange = new(radius: 10f);
-    private readonly PlayerRange _lookRange = new(radius: 4f);
+    private readonly ProximityRange _talkRange = new(radius: 10f);
+    private readonly ProximityRange _lookRange = new(radius: 4f);
 
     private GameObject* Player => (GameObject*)objectTable.LocalPlayer!.Address;
 
@@ -258,7 +258,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (!TryResolveScenarioTarget(lookAt, out var target))
             return false;
 
-        if (target == null || (target == Player && !_lookRange.IsPlayerInside)) {
+        if (target == null || (target == Player && !_lookRange.IsPlayerInRange)) {
             Actor.LookAtNothing();
         } else {
             Actor.LookAt(target);

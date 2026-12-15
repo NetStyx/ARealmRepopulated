@@ -377,7 +377,7 @@ public partial class ScenarioEditorWindow {
 
     private void DrawActionTalkForm(ScenarioNpcTalkData talk) {
         ArrpGuiForm.Draw("##arrpActionTalkForm", form => {
-            form.StretchedRow(loc["ScenarioEditor_ActorData_Actions_ATalk_Line"], () => {
+            form.StretchedRow(loc["ScenarioEditor_ActorData_Actions_ATalk_Text"], () => {
                 var text = talk.Text;
                 if (ImGui.InputText("##value", ref text)) {
                     talk.Text = text;
@@ -403,9 +403,7 @@ public partial class ScenarioEditorWindow {
     }
 
     private void DrawTalkRepeat(ScenarioNpcTalkData talk) {
-        var hasLine = !string.IsNullOrWhiteSpace(talk.Text);
-        var noLineHint = hasLine ? string.Empty : loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_NoLine"];
-        using var disabled = ImRaii.Disabled(!hasLine);
+        using var disabled = ImRaii.Disabled(string.IsNullOrWhiteSpace(talk.Text));
 
         using (ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth * 2))
         using (var combo = ImRaii.Combo("##repeat", DescribeTalkRepeat(talk.Repeat))) {
@@ -417,7 +415,6 @@ public partial class ScenarioEditorWindow {
                 }
             }
         }
-        ArrpGuiLayout.Tooltip(noLineHint);
 
         if (talk.Repeat == ScenarioTalkRepeat.Once)
             return;
@@ -429,7 +426,6 @@ public partial class ScenarioEditorWindow {
                 talk.RepeatInterval = Math.Max(repeatInterval, 1f);
             }
         }
-        ArrpGuiLayout.Tooltip(hasLine ? loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_Interval"] : noLineHint);
     }
 
     private string DescribeTalkRepeat(ScenarioTalkRepeat repeat) => repeat switch {

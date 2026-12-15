@@ -138,14 +138,12 @@ public enum ScenarioProximityTriggerMode {
     SkipAfterTimeLimit
 }
 
-// The line an actor says in a chat bubble while an action runs, an empty text means no line
 public class ScenarioNpcTalkData {
     public string Text { get; set; } = "";
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ScenarioTalkRepeat Repeat { get; set; } = ScenarioTalkRepeat.WhilePlayerIsClose;
 
-    // seconds of silence after each line, used by every mode but Once
     [DefaultValue(15f)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float RepeatInterval { get; set; } = 15f;

@@ -51,10 +51,10 @@ public static class ArrpGuiLayout {
         return ImRaii.Popup(id);
     }
 
-    public static ImRaii.PopupDisposable ContextPopup(string id) {
+    public static ImRaii.PopupDisposable ContextPopupItem(string id) {
         using var borderColor = ImRaii.PushColor(ImGuiCol.Border, ArrpGuiColors.PopupBorderColor);
         using var borderSize = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1f);
-        return ImRaii.ContextPopup(id);
+        return ImRaii.ContextPopupItem(id);
     }
 
     public static ImRaii.PopupDisposable PopupModal(string id, ImGuiWindowFlags flags) {
