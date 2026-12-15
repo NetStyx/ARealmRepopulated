@@ -315,14 +315,11 @@ Use it for models the game draws above or below the ground, like the ones that f
   <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Short" xml:space="preserve">
     <value>Repeat</value>
   </data>
-  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Desc" xml:space="preserve">
-    <value>How often the actor says its line while you are close. The seconds next to it are the pause after a line. "After the player returns" suits a shopkeeper who calls out as you pass the stall, but not again while you browse.</value>
-  </data>
   <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_WhilePlayerIsClose" xml:space="preserve">
-    <value>While the player stays close</value>
+    <value>While you stay close</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_AfterPlayerReturns" xml:space="preserve">
-    <value>After the player returns</value>
+    <value>After you return</value>
   </data>
   <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Once" xml:space="preserve">
     <value>Once</value>
@@ -679,7 +676,7 @@ Use it for models the game draws above or below the ground, like the ones that f
     <value>Behavior</value>
   </data>
   <data name="ScenarioEditor_ActorData_Behavior_TrackPlayer" xml:space="preserve">
-    <value>Track player position</value>
+    <value>Track your position</value>
   </data>
   <data name="ScenarioEditor_ActorData_General_Input_SnapToSurface" xml:space="preserve">
     <value>Snap to surface</value>
@@ -1010,7 +1007,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Issues with scenario "{0}" detected.</value>
   </data>
   <data name="Notification_Scenario_ImportFailed" xml:space="preserve">
-    <value>The clipboard does not hold a scenario that can be imported.</value>
+    <value>The clipboard does not contain a scenario that can be imported.</value>
   </data>
   <data name="ListWnd_Scenario_Group_Broken" xml:space="preserve">
     <value>Broken files</value>
@@ -1456,7 +1453,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Nothing</value>
   </data>
   <data name="ScenarioEditor_Target_Player" xml:space="preserve">
-    <value>The player</value>
+    <value>You</value>
   </data>
   <data name="ScenarioEditor_Target_Missing" xml:space="preserve">
     <value>Missing actor</value>
@@ -1486,13 +1483,13 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Proximity Trigger</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_AddProximityTrigger_Desc" xml:space="preserve">
-    <value>Holds the action until the player comes close. The action, its talk and its duration start only then.</value>
+    <value>Waits for you to come close.</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode" xml:space="preserve">
     <value>Wait</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_Endless" xml:space="preserve">
-    <value>Until the player comes close</value>
+    <value>Until you come close</value>
   </data>
   <data name="ScenarioEditor_Inspector_Action_ProximityTrigger_Mode_SkipAfterTimeLimit" xml:space="preserve">
     <value>Up to a time limit, then skip the action</value>
@@ -1504,9 +1501,9 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Time limit</value>
   </data>
   <data name="ScenarioEditor_Outline_ProximityTrigger_Endless" xml:space="preserve">
-    <value>Waits for the player.</value>
+    <value>Waits for you.</value>
   </data>
   <data name="ScenarioEditor_Outline_ProximityTrigger_SkipAfterTimeLimit" xml:space="preserve">
-    <value>Waits for the player or skips the action.</value>
+    <value>Waits for you or skips the action.</value>
   </data>
 </root>

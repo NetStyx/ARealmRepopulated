@@ -123,8 +123,10 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         _ => false,
     };
 
-    private readonly float _proximityChatDistance = 10f;
-    private readonly float _proximityLookDistance = 4f;
+    private readonly ScenarioTalkTracker _talkTracker = new();
+
+    private readonly PlayerRange _talkRange = new(radius: 10f);
+    private readonly PlayerRange _lookRange = new(radius: 4f);
 
     private GameObject* Player => (GameObject*)objectTable.LocalPlayer!.Address;
 
@@ -153,6 +155,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (CurrentAction.IsFinished || CurrentScenarioSegment != Scenario.CurrentScenarioSegment) {
             CurrentScenarioSegment = Scenario.CurrentScenarioSegment;
             CurrentAction = SetupNextAction();
+            _talkTracker.StartAction(CurrentAction.Action.Talk);
             log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Starting action '{CurrentAction.Action}'");
 
             if (CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>() is { } actionBehavior) {
@@ -219,39 +222,22 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     }
 
     public void Proximity() {
+        var distanceToPlayer = Actor.GetDistanceTo(Player);
+        _talkRange.Update(distanceToPlayer);
+        _lookRange.Update(distanceToPlayer);
+
         UpdateLookAt();
 
         if (CurrentAction.PendingProximityTrigger is { } proximityTrigger) {
-            CurrentAction.IsPlayerInTriggerRadius = Actor.GetDistanceTo(Player) <= proximityTrigger.Radius;
+            CurrentAction.IsPlayerInTriggerRadius = distanceToPlayer <= proximityTrigger.Radius;
             return;
         }
 
-        var isPlayerInTalkRange = Actor.GetDistanceTo(Player) <= _proximityChatDistance;
-        var hasPlayerArrived = isPlayerInTalkRange && !CurrentAction.IsPlayerInTalkRange;
-        CurrentAction.IsPlayerInTalkRange = isPlayerInTalkRange;
-        if (!isPlayerInTalkRange) {
+        if (!_talkTracker.TryStartTalk(_talkRange)) {
             return;
         }
 
-        var talk = CurrentAction.Action.Talk;
-        if (string.IsNullOrWhiteSpace(talk.Text)) {
-            return;
-        }
-
-        var now = DateTime.Now;
-        if (!CurrentAction.IsTalkDue(talk, hasPlayerArrived, now)) {
-            return;
-        }
-
-        float wordsPerMinute = 150;
-        float wordsInText = talk.Text.Split(' ').Length + 1;
-
-        var duration = wordsInText / wordsPerMinute * 60;
-        if (duration < 1)
-            duration = 1;
-
-        Actor.Talk(talk.Text, duration);
-        CurrentAction.LastTalkTime = now;
+        Actor.Talk(CurrentAction.Action.Talk.Text);
     }
 
     private void UpdateLookAt() {
@@ -271,7 +257,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (!TryResolveScenarioTarget(lookAt, out var target))
             return false;
 
-        if (target == null || (target == Player && Actor.GetDistanceTo(target) > _proximityLookDistance)) {
+        if (target == null || (target == Player && !_lookRange.IsPlayerInside)) {
             Actor.LookAtNothing();
         } else {
             Actor.LookAt(target);
@@ -586,23 +572,8 @@ public class ScenarioNpcActionExecution {
     public bool IsSync { get => Action is ScenarioNpcSyncAction && PendingProximityTrigger == null; }
     public bool IsEmpty { get => Action is ScenarioNpcEmptyAction; }
 
-    public DateTime? LastTalkTime { get; set; }
-    public bool IsPlayerInTalkRange { get; set; }
     public required ScenarioNpcAction Action { get; set; }
 
     public PathMovementRuntime Pathfinder { get; set; } = new PathMovementRuntime();
-
-    public bool IsTalkDue(ScenarioNpcTalkData talk, bool hasPlayerArrived, DateTime now) {
-        if (LastTalkTime is not { } lastTalkTime)
-            return true;
-
-        var isSilenceOver = now - lastTalkTime >= TimeSpan.FromSeconds(talk.RepeatInterval);
-        return talk.Repeat switch {
-            ScenarioTalkRepeat.WhilePlayerIsClose => isSilenceOver,
-            ScenarioTalkRepeat.AfterPlayerReturns => isSilenceOver && hasPlayerArrived,
-            ScenarioTalkRepeat.Once => false,
-            _ => false,
-        };
-    }
 
 }

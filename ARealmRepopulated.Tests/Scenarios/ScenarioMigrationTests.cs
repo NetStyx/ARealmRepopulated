@@ -1,12 +1,8 @@
-using ARealmRepopulated.Core.Json;
 using ARealmRepopulated.Core.Services.Scenarios.Migrations;
 using ARealmRepopulated.Data.Appearance;
-using ARealmRepopulated.Data.Scenarios;
 using ARealmRepopulated.Tests.Infrastructure;
 using Shouldly;
-using System;
 using System.Linq;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace ARealmRepopulated.Tests.Scenarios;
@@ -126,11 +122,10 @@ public class ScenarioMigrationTests {
 
         new V6ScenarioMigration().Upgrade(jsonObject);
 
-        var scenario = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults);
-        var time = scenario.ShouldNotBeNull().Conditions.ShouldHaveSingleItem().ShouldBeOfType<ScenarioEorzeaTimeCondition>();
-        time.Start.ShouldBe(new TimeOnly(20, 0));
-        time.End.ShouldBe(TimeOnly.MinValue);
-        jsonObject["Conditions"]![0]!.AsObject().ShouldNotContainKey("StartHour");
+        var time = jsonObject["Conditions"]!.AsArray().ShouldHaveSingleItem()!.AsObject();
+        time["Start"]!.GetValue<string>().ShouldBe("20:00:00");
+        time["End"]!.GetValue<string>().ShouldBe("00:00:00");
+        time.ShouldNotContainKey("StartHour");
     }
 
     [Fact]
@@ -147,11 +142,10 @@ public class ScenarioMigrationTests {
 
         new V6ScenarioMigration().Upgrade(jsonObject);
 
-        var scenario = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults).ShouldNotBeNull();
-        scenario.Conditions.Count.ShouldBe(3);
-        scenario.Conditions[0].ShouldBeOfType<ScenarioEorzeaTimeCondition>().Start.ShouldBe(new TimeOnly(18, 0));
-        scenario.Conditions[1].ShouldBeOfType<ScenarioWeatherCondition>();
-        scenario.Conditions[2].ShouldBeOfType<ScenarioChanceCondition>().Percent.ShouldBe(50f);
+        var conditions = jsonObject["Conditions"]!.AsArray();
+        conditions.Select(condition => condition!["$condition"]!.GetValue<string>()).ShouldBe(["EorzeaTime", "Weather", "Chance"]);
+        conditions[0]!["Start"]!.GetValue<string>().ShouldBe("18:00:00");
+        conditions[2]!["Percent"]!.GetValue<int>().ShouldBe(50);
     }
 
     [Fact]
@@ -162,32 +156,35 @@ public class ScenarioMigrationTests {
         new V7ScenarioMigration().Upgrade(jsonObject);
 
         AppearancesOf(jsonObject).ShouldAllBe(a => !a.ContainsKey("Lipstick"));
-        var scenario = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults).ShouldNotBeNull();
-        scenario.Npcs.Select(n => n.Appearance.Mouth.GetValueOrDefault()).ShouldBe(before);
+        AppearancesOf(jsonObject).Select(a => a["Mouth"]!.GetValue<byte>()).ShouldBe(before);
     }
 
     [Fact]
     public void ScenarioMigration_MovesTheLineIntoTalk_AndKeepsHowOftenItRepeats() {
-        var jsonObject = JsonNode.Parse("""
+        var timedEmoteTalkText = "Once, it ran for a set time";
+        var endlessWaitingTalkText = "Again and again, it had no end";
+        var timedMovementTalkText = "Again and again, its duration never counted";
+
+        var jsonObject = JsonNode.Parse($$"""
             { "Npcs": [ { "Actions": [
-                { "$action": "Emote", "Emote": 5, "NpcTalk": "Once, it ran for a set time", "Duration": 7 },
-                { "$action": "Waiting", "NpcTalk": "Again and again, it had no end" },
-                { "$action": "Movement", "NpcTalk": "Again and again, its duration never counted", "Duration": 4 },
+                { "$action": "Emote", "Emote": 5, "NpcTalk": "{{timedEmoteTalkText}}", "Duration": 7 },
+                { "$action": "Waiting", "NpcTalk": "{{endlessWaitingTalkText}}" },
+                { "$action": "Movement", "NpcTalk": "{{timedMovementTalkText}}", "Duration": 4 },
                 { "$action": "Waiting", "Duration": 3 }
             ] } ] }
             """)!.AsObject();
 
         new V8ScenarioMigration().Upgrade(jsonObject);
 
-        jsonObject["Npcs"]![0]!["Actions"]!.AsArray().ShouldAllBe(action => !action!.AsObject().ContainsKey("NpcTalk"));
-        var actions = jsonObject.Deserialize<ScenarioData>(JsonOptions.ArrpDefaults).ShouldNotBeNull().Npcs.ShouldHaveSingleItem().Actions;
-        actions[0].Talk.Text.ShouldBe("Once, it ran for a set time");
-        actions[0].Talk.Repeat.ShouldBe(ScenarioTalkRepeat.Once);
-        actions[1].Talk.Text.ShouldBe("Again and again, it had no end");
-        actions[1].Talk.Repeat.ShouldBe(ScenarioTalkRepeat.WhilePlayerIsClose);
-        actions[2].Talk.Repeat.ShouldBe(ScenarioTalkRepeat.WhilePlayerIsClose);
-        actions[3].Talk.Text.ShouldBeEmpty();
-        actions.ShouldAllBe(action => action.Talk.RepeatInterval == 15f);
+        var actions = jsonObject["Npcs"]![0]!["Actions"]!.AsArray();
+        actions.ShouldAllBe(action => !action!.AsObject().ContainsKey("NpcTalk"));
+        actions[0]!["Talk"]!["Text"]!.GetValue<string>().ShouldBe(timedEmoteTalkText);
+        actions[0]!["Talk"]!["Repeat"]!.GetValue<string>().ShouldBe("Once");
+        actions[1]!["Talk"]!["Text"]!.GetValue<string>().ShouldBe(endlessWaitingTalkText);
+        actions[1]!["Talk"]!.AsObject().ShouldNotContainKey("Repeat");
+        actions[2]!["Talk"]!["Text"]!.GetValue<string>().ShouldBe(timedMovementTalkText);
+        actions[2]!["Talk"]!.AsObject().ShouldNotContainKey("Repeat");
+        actions[3]!.AsObject().ShouldNotContainKey("Talk");
     }
 
     private static JsonObject ReadScenario(string fileName)

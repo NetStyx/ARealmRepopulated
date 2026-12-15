@@ -384,8 +384,7 @@ public partial class ScenarioEditorWindow {
                 }
             });
 
-            form.Row(loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_Short"], () => DrawTalkRepeat(talk),
-                help: loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_Desc"]);
+            form.Row(loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_Short"], () => DrawTalkRepeat(talk));
         });
     }
 

@@ -290,8 +290,8 @@ public unsafe class NpcActor(
         }
     }
 
-    public void Talk(string text, float playTime = 3f)
-        => cbs.Talk((Character*)_actor, text, playTime);
+    public void Talk(string text)
+        => cbs.Talk((Character*)_actor, text);
 
     public unsafe void Draw() {
         framework.RunOnTick(() => {
