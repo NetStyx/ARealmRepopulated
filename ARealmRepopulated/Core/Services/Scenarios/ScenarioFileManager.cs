@@ -156,7 +156,7 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             log.Warning("Could not read scenario file {FileName}: {IoError}", [fileInfo.Name, ex.Message]);
         } catch (JsonException jex) {
-            log.Error("Could not read full scenario data of {FileName}. Invalid json format: {JsonError}", [fileInfo.Name, jex.Message]);
+            log.Warning("Could not read full scenario data of {FileName}. Invalid json format: {JsonError}", [fileInfo.Name, jex.Message]);
             MarkFileAsBroken(fileInfo, jex.Message);
         } catch (Exception ex) {
             log.Error(ex, "Could not read full scenario data of {FileName}", [fileInfo.Name]);
