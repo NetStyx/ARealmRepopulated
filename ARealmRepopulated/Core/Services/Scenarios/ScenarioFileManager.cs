@@ -156,11 +156,21 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
             log.Warning("Could not read scenario file {FileName}: {IoError}", [fileInfo.Name, ex.Message]);
         } catch (JsonException jex) {
-            log.Warning("Could not read full scenario data of {FileName}. Invalid json format: {JsonError}", [fileInfo.Name, jex.Message]);
+            log.Error("Could not read full scenario data of {FileName}. Invalid json format: {JsonError}", [fileInfo.Name, jex.Message]);
+            MarkFileAsBroken(fileInfo, jex.Message);
         } catch (Exception ex) {
             log.Error(ex, "Could not read full scenario data of {FileName}", [fileInfo.Name]);
+            MarkFileAsBroken(fileInfo, ex.Message);
         }
         return null;
+    }
+
+    private void MarkFileAsBroken(FileInfo fileInfo, string error) {
+        using var _ = _filesLock.EnterScope();
+        var index = _currentFiles.FindIndex(f => f.FilePath.IsSamePath(fileInfo.FullName));
+        if (index >= 0) {
+            _currentFiles[index] = _currentFiles[index] with { Error = error };
+        }
     }
 
     public ScenarioExportData? DecodeExportString(string base64Data) {
