@@ -649,18 +649,24 @@ public partial class ConfigWindow(
         using var modal = ArrpGuiLayout.PopupModal(deletePopupId, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
         if (modal.Success) {
             ImGui.Dummy(ArrpGuiSpacing.VerticalHeaderSpacing);
-            ImGui.TextWrapped(loc["ListWnd_Scenario_Popup_DeleteScenario_Desc", title]);
+            ImGui.Text(loc["ListWnd_Scenario_Popup_DeleteScenario_Desc", title]);
             ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
             ImGui.Separator();
             ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
-            if (ImGui.Button(loc["ListWnd_Scenario_Popup_DeleteScenario_Accept"], new Vector2(120, 0))) {
-                _fileManager.RemoveScenarioFile(s.FilePath);
-                ImGui.CloseCurrentPopup();
+            var buttonSize = new Vector2(120, 0);
+            var buttonRowWidth = (buttonSize.X * 2) + ImGui.GetStyle().ItemSpacing.X;
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (ImGui.GetContentRegionAvail().X - buttonRowWidth) / 2));
+
+            using (ImRaii.PushColor(ImGuiCol.Button, ImGuiColors.DPSRed)) {
+                if (ImGui.Button(loc["ListWnd_Scenario_Popup_DeleteScenario_Accept"], buttonSize)) {
+                    _fileManager.RemoveScenarioFile(s.FilePath);
+                    ImGui.CloseCurrentPopup();
+                }
             }
             ImGui.SetItemDefaultFocus();
             ImGui.SameLine();
-            if (ImGui.Button(loc["ListWnd_Scenario_Popup_DeleteScenario_Decline"], new Vector2(120, 0))) {
+            if (ImGui.Button(loc["ListWnd_Scenario_Popup_DeleteScenario_Decline"], buttonSize)) {
                 ImGui.CloseCurrentPopup();
             }
         }

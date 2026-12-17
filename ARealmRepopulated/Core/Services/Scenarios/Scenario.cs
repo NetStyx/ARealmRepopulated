@@ -115,7 +115,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
 
     public ScenarioNpcActionExecution CurrentAction { get; private set; } = ScenarioNpcActionExecution.Default;
 
-    public bool IsWaitingEndlessly => CurrentAction.PendingProximityTrigger is { IsEndless: true } || CurrentAction.Action switch {
+    public bool IsWaitingEndlessly => CurrentAction.ProximityTrigger is { IsEndless: true } || CurrentAction.Action switch {
         ScenarioNpcWaitingAction => CurrentAction.IsEndless,
         ScenarioNpcEmoteAction emote => CurrentAction.IsEndless && (emote.Loop || Actor.IsLoopingEmote(emote.Emote)),
         ScenarioNpcIdleAction idle => CurrentAction.IsEndless && idle.PoseState > 0,
@@ -123,9 +123,10 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         _ => false,
     };
 
-    private readonly TimeSpan _proximityTimeout = TimeSpan.FromSeconds(15);
-    private readonly float _proximityChatDistance = 10f;
-    private readonly float _proximityLookDistance = 4f;
+    private readonly ScenarioTalkTracker _talkTracker = new();
+
+    private readonly ProximityRange _talkRange = new(radius: 10f);
+    private readonly ProximityRange _lookRange = new(radius: 4f);
 
     private GameObject* Player => (GameObject*)objectTable.LocalPlayer!.Address;
 
@@ -154,6 +155,8 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (CurrentAction.IsFinished || CurrentScenarioSegment != Scenario.CurrentScenarioSegment) {
             CurrentScenarioSegment = Scenario.CurrentScenarioSegment;
             CurrentAction = SetupNextAction();
+
+            _talkTracker.Track(CurrentAction.Action.Talk);
             log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Starting action '{CurrentAction.Action}'");
 
             if (CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>() is { } actionBehavior) {
@@ -165,9 +168,9 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
             }
         }
 
-        if (CurrentAction.PendingProximityTrigger is { } proximityTrigger) {
+        if (CurrentAction.ProximityTrigger is { } proximityTrigger) {
             AdvanceProximityTrigger(proximityTrigger, time);
-            if (CurrentAction.PendingProximityTrigger != null || CurrentAction.IsFinished)
+            if (CurrentAction.ProximityTrigger != null || CurrentAction.IsFinished)
                 return;
         }
 
@@ -220,50 +223,29 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     }
 
     public void Proximity() {
+        var distanceToPlayer = Actor.GetDistanceTo(Player);
+        _talkRange.Update(distanceToPlayer);
+        _lookRange.Update(distanceToPlayer);
+
         UpdateLookAt();
 
-        if (CurrentAction.PendingProximityTrigger is { } proximityTrigger) {
-            CurrentAction.IsPlayerInTriggerRadius = Actor.GetDistanceTo(Player) <= proximityTrigger.Radius;
+        if (CurrentAction.ProximityTrigger is { } proximityTrigger) {
+            CurrentAction.ProximityTriggered = distanceToPlayer <= proximityTrigger.Radius;
             return;
         }
 
-        if (Actor.GetDistanceTo(Player) > _proximityChatDistance) {
+        if (!_talkTracker.TryStartTalk(_talkRange)) {
             return;
         }
 
-        var proximityText = CurrentAction.Action.NpcTalk;
-        if (string.IsNullOrWhiteSpace(proximityText)) {
-            return;
-        }
-
-        if (CurrentAction.IsEndless) {
-            if (DateTime.Now - CurrentAction.LastProximityAction < _proximityTimeout) {
-                return;
-            }
-            CurrentAction.ProximityExecuted = false;
-        } else if (CurrentAction.ProximityExecuted) {
-            return;
-        }
-
-        CurrentAction.ProximityExecuted = true;
-
-        float wordsPerMinute = 150;
-        float wordsInText = proximityText.Split(' ').Length + 1;
-
-        var duration = wordsInText / wordsPerMinute * 60;
-        if (duration < 1)
-            duration = 1;
-
-        Actor.Talk(proximityText, duration);
-        CurrentAction.LastProximityAction = DateTime.Now;
-
+        Actor.Talk(CurrentAction.Action.Talk.Text);
     }
 
     private void UpdateLookAt() {
         if (!Actor.CanTrack())
             return;
 
-        if (CurrentAction.PendingProximityTrigger == null && CurrentAction.Action is ScenarioNpcEmoteAction emote && TryResolveScenarioTarget(emote.Target, out var emoteTarget) && emoteTarget != null)
+        if (CurrentAction.ProximityTrigger == null && CurrentAction.Action is ScenarioNpcEmoteAction emote && TryResolveScenarioTarget(emote.Target, out var emoteTarget) && emoteTarget != null)
             return;
 
         if (TryLookAt(CurrentAction.Action.FindModifier<ScenarioNpcActionBehavior>()?.LookAt) || TryLookAt(_behavior.LookAt))
@@ -276,7 +258,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
         if (!TryResolveScenarioTarget(lookAt, out var target))
             return false;
 
-        if (target == null || (target == Player && Actor.GetDistanceTo(target) > _proximityLookDistance)) {
+        if (target == null || (target == Player && !_lookRange.IsPlayerInRange)) {
             Actor.LookAtNothing();
         } else {
             Actor.LookAt(target);
@@ -473,16 +455,16 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     }
 
     private void AdvanceProximityTrigger(ScenarioNpcActionProximityTrigger proximityTrigger, TimeSpan delta) {
-        if (CurrentAction.IsPlayerInTriggerRadius) {
-            CurrentAction.PendingProximityTrigger = null;
+        if (CurrentAction.ProximityTriggered) {
+            CurrentAction.ProximityTrigger = null;
             return;
         }
 
         if (proximityTrigger.IsEndless)
             return;
 
-        CurrentAction.ProximityTriggerWaitTime += (float)delta.TotalSeconds;
-        if (CurrentAction.ProximityTriggerWaitTime > proximityTrigger.TimeLimit) {
+        CurrentAction.ProximityWaitTime += (float)delta.TotalSeconds;
+        if (CurrentAction.ProximityWaitTime > proximityTrigger.TimeLimit) {
             log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Skipping action '{CurrentAction.Action}', the player did not come close");
             CurrentAction.IsFinished = true;
         }
@@ -500,7 +482,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     private ScenarioNpcActionExecution SetupNextAction() {
 
         var nextAction = GetNextAction();
-        var execution = new ScenarioNpcActionExecution { Action = nextAction, PendingProximityTrigger = nextAction.FindModifier<ScenarioNpcActionProximityTrigger>() };
+        var execution = new ScenarioNpcActionExecution { Action = nextAction, ProximityTrigger = nextAction.FindModifier<ScenarioNpcActionProximityTrigger>() };
         if (execution.IsEmpty) {
             return execution;
         }
@@ -584,15 +566,13 @@ public class ScenarioNpcActionExecution {
     public bool IsStarted { get; set; } = false;
     public bool IsFinished { get; set; } = false;
 
-    public ScenarioNpcActionProximityTrigger? PendingProximityTrigger { get; set; }
-    public float ProximityTriggerWaitTime { get; set; }
-    public bool IsPlayerInTriggerRadius { get; set; }
+    public ScenarioNpcActionProximityTrigger? ProximityTrigger { get; set; }
+    public float ProximityWaitTime { get; set; }
+    public bool ProximityTriggered { get; set; }
 
-    public bool IsSync { get => Action is ScenarioNpcSyncAction && PendingProximityTrigger == null; }
+    public bool IsSync { get => Action is ScenarioNpcSyncAction && ProximityTrigger == null; }
     public bool IsEmpty { get => Action is ScenarioNpcEmptyAction; }
 
-    public DateTime LastProximityAction { get; set; } = DateTime.MinValue;
-    public bool ProximityExecuted { get; set; } = false;
     public required ScenarioNpcAction Action { get; set; }
 
     public PathMovementRuntime Pathfinder { get; set; } = new PathMovementRuntime();

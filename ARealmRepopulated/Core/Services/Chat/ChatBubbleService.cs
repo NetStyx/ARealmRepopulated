@@ -10,8 +10,11 @@ namespace ARealmRepopulated.Core.Services.Chat;
 /// see /doc/research/chat-bubbles.md
 /// </remarks>
 public unsafe class ChatBubbleService {
-    public void Talk(Character* character, string text, float duration) {
+    public void Talk(Character* character, string text) {
+        var wordCount = text.Split(' ').Length;
+        var timeEstimation = Math.Max((wordCount + 1) / 150f * 60f, 1f);
+
         using var newText = *Utf8String.FromString(text);
-        character->YellBalloon.OpenBalloon(newText, duration, true, 0, false, false, true, 0);
+        character->YellBalloon.OpenBalloon(newText, timeEstimation, true, 0, false, false, true, 0);
     }
 }

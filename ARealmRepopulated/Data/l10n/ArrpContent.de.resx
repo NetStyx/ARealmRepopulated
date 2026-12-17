@@ -306,6 +306,21 @@
   <data name="ScenarioEditor_ActorData_Actions_ATalk_Short" xml:space="preserve">
     <value>a</value>
   </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalk_Text" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Short" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_WhilePlayerIsClose" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_AfterPlayerReturns" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ScenarioEditor_ActorData_Actions_ATalkRepeat_Once" xml:space="preserve">
+    <value>a</value>
+  </data>
   <data name="ScenarioEditor_ActorData_Actions_ADuration_Short" xml:space="preserve">
     <value>a</value>
   </data>

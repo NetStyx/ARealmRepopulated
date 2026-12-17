@@ -330,8 +330,16 @@ public partial class ScenarioEditorWindow {
         if (!body.Success)
             return;
 
-        if (action.CanHaveTalk || action.CanHaveDuration) {
-            DrawActionCommonForm(action);
+        if (action.CanHaveTalk) {
+            DrawSubsectionHeader("##arrpActionTalkHeader", loc["ScenarioEditor_ActorData_Actions_ATalk_Short"]);
+            DrawActionTalkForm(action.Talk);
+
+            ImGui.Dummy(ArrpGuiSpacing.VerticalSectionSpacing);
+            DrawSubsectionHeader("##arrpActionSettingsHeader", _actionUiRegistry[action].ShortName);
+        }
+
+        if (action.CanHaveDuration) {
+            DrawActionDurationForm(action);
         }
 
         _actionUiRegistry.Draw(action);
@@ -361,30 +369,70 @@ public partial class ScenarioEditorWindow {
             : $"{loc[labelKey]}\n\n{loc["ScenarioEditor_Inspector_DeleteShiftHint"]}");
     }
 
-    private void DrawActionCommonForm(ScenarioNpcAction action) {
-        ArrpGuiForm.Draw("##arrpActionCommonForm", form => {
+    private static void DrawSubsectionHeader(string id, string title)
+        => ArrpGuiLayout.HeaderRow(id, () => {
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextDisabled(title);
+        });
 
-            if (action.CanHaveTalk) {
-                form.StretchedRow(loc["ScenarioEditor_ActorData_Actions_ATalk_Short"], () => {
-                    var talk = action.NpcTalk;
-                    if (ImGui.InputText("##value", ref talk)) {
-                        action.NpcTalk = talk;
-                    }
-                });
-            }
+    private void DrawActionTalkForm(ScenarioNpcTalkData talk) {
+        ArrpGuiForm.Draw("##arrpActionTalkForm", form => {
+            form.StretchedRow(loc["ScenarioEditor_ActorData_Actions_ATalk_Text"], () => {
+                var text = talk.Text;
+                if (ImGui.InputText("##value", ref text)) {
+                    talk.Text = text;
+                }
+            });
 
-            if (action.CanHaveDuration) {
-                form.Row(loc["ScenarioEditor_ActorData_Actions_ADuration_Short"], () => {
-                    using var width = ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth);
-                    var duration = action.Duration;
-                    if (ImGui.InputFloat("s.##value", ref duration, step: 0.1f, stepFast: 0.1f, format: "%.2f")) {
-                        if (duration < 0.1f)
-                            duration = 0f;
-                        action.Duration = Math.Clamp(duration, 0f, float.MaxValue);
-                    }
-                });
-            }
+            form.Row(loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_Short"], () => DrawTalkRepeat(talk));
         });
     }
+
+    private void DrawActionDurationForm(ScenarioNpcAction action) {
+        ArrpGuiForm.Draw("##arrpActionDurationForm", form => {
+            form.Row(loc["ScenarioEditor_ActorData_Actions_ADuration_Short"], () => {
+                using var width = ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth);
+                var duration = action.Duration;
+                if (ImGui.InputFloat("s.##value", ref duration, step: 0.1f, stepFast: 0.1f, format: "%.2f")) {
+                    if (duration < 0.1f)
+                        duration = 0f;
+                    action.Duration = Math.Clamp(duration, 0f, float.MaxValue);
+                }
+            });
+        });
+    }
+
+    private void DrawTalkRepeat(ScenarioNpcTalkData talk) {
+        using var disabled = ImRaii.Disabled(string.IsNullOrWhiteSpace(talk.Text));
+
+        using (ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth * 2))
+        using (var combo = ImRaii.Combo("##repeat", DescribeTalkRepeat(talk.Repeat))) {
+            if (combo.Success) {
+                foreach (var option in Enum.GetValues<ScenarioTalkRepeat>()) {
+                    if (ImGui.Selectable(DescribeTalkRepeat(option), talk.Repeat == option)) {
+                        talk.Repeat = option;
+                    }
+                }
+            }
+        }
+
+        if (talk.Repeat == ScenarioTalkRepeat.Once)
+            return;
+
+        ImGui.SameLine();
+        using (ImRaii.ItemWidth(ArrpGuiSpacing.NumericInputWidth)) {
+            var repeatInterval = talk.RepeatInterval;
+            if (ImGui.InputFloat("s.##interval", ref repeatInterval, step: 1f, format: "%.1f")) {
+                talk.RepeatInterval = Math.Max(repeatInterval, 1f);
+            }
+        }
+    }
+
+    private string DescribeTalkRepeat(ScenarioTalkRepeat repeat) => repeat switch {
+        ScenarioTalkRepeat.WhilePlayerIsClose => loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_WhilePlayerIsClose"],
+        ScenarioTalkRepeat.AfterPlayerReturns => loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_AfterPlayerReturns"],
+        ScenarioTalkRepeat.Once => loc["ScenarioEditor_ActorData_Actions_ATalkRepeat_Once"],
+        _ => repeat.ToString()
+    };
 
 }

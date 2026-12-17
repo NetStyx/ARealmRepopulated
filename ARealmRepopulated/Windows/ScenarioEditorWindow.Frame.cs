@@ -534,7 +534,7 @@ public partial class ScenarioEditorWindow(
     }
 
     private void DrawOutlineContextMenu(ScenarioNpcData npc, ScenarioNpcAction? action) {
-        using var popup = ArrpGuiLayout.ContextPopup("##arrpOutlineContext");
+        using var popup = ArrpGuiLayout.ContextPopupItem("##arrpOutlineContext");
         if (!popup.Success)
             return;
 
