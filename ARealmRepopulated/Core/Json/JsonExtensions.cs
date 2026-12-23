@@ -54,7 +54,7 @@ public static class JsonExtensions {
 
         throw new ArgumentException($"Unable to parse JSON node as enum {typeof(T).Name}");
     }
-    
+
     public static T? GetEnumOrNull<T>(this JsonNode? node, bool defaultWhenMissing = false) where T : struct, Enum {
         if (node == null && defaultWhenMissing)
             return default(T);
@@ -146,6 +146,21 @@ public static class JsonExtensions {
         if (jsonValue.TryGetValue<string>(out var stringValue)
             && double.TryParse(stringValue, NumberStyles.Float, CultureInfo.InvariantCulture, out doubleValue)) {
             return doubleValue;
+        }
+
+        return null;
+    }
+
+    public static ulong? GetULongOrNull(this JsonNode? node) {
+        if (node is not JsonValue jsonValue)
+            return null;
+
+        if (jsonValue.TryGetValue<ulong>(out var ulongValue))
+            return ulongValue;
+
+        if (jsonValue.TryGetValue<string>(out var stringValue)
+            && ulong.TryParse(stringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulongValue)) {
+            return ulongValue;
         }
 
         return null;

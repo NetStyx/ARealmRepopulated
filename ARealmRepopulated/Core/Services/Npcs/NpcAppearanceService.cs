@@ -217,32 +217,7 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
         file.ModelCharaId = chara->ModelContainer.ModelCharaId;
         file.ModelSkeletonId = chara->ModelContainer.ModelSkeletonId;
 
-        file.Race = (NpcRace)chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Race];
-        file.Sex = (NpcSex)chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Sex];
-        file.BodyType = (NpcBodyType)chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.BodyType];
-        file.Height = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Height];
-        file.Tribe = (NpcTribe)chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Tribe];
-        file.Face = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Face];
-        file.HairStyle = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.HairStyle];
-        file.Highlights = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Highlights];
-        file.SkinColor = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.SkinColor];
-        file.EyeColorRight = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.EyeColorRight];
-        file.HairColor = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.HairColor];
-        file.HighlightsColor = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.HighlightsColor];
-        file.FacialFeatures = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.FacialFeatures];
-        file.TattooColor = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.FacialFeaturesColor];
-        file.Eyebrows = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Eyebrows];
-        file.EyeColorLeft = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.EyeColorLeft];
-        file.EyeShape = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.EyeShape];
-        file.Nose = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Nose];
-        file.Jaw = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Jaw];
-        file.Mouth = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.Mouth];
-        file.LipColorFurPattern = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.LipColorFurPattern];
-        file.MuscleMass = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.MuscleMass];
-        file.TailShape = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.TailShape];
-        file.BustSize = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.BustSize];
-        file.FacePaint = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.FacePaint];
-        file.FacePaintColor = chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.FacePaintColor];
+        file.SetCustomize(chara->DrawData.CustomizeData.Data);
 
         file.HideWeapons = chara->DrawData.IsWeaponHidden;
         file.HideHeadgear = chara->DrawData.IsHatHidden;

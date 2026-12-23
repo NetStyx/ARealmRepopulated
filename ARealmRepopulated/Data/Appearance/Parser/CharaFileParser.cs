@@ -12,37 +12,26 @@ namespace ARealmRepopulated.Data.Appearance.Parser;
 /// These are usually generated from brio and anamnesis as far as i can tell and share the same format ... to an extent.
 /// </summary>
 [AppearanceParser(Priority = 1, Extension = ".chara")]
-public class CharaFileParser(IPluginLog log, ArrpModelData modelData) : IAppearanceFileParser {
+public class CharaFileParser(IPluginLog log, ArrpModelData modelData) : IAppearanceParser {
+    public NpcAppearanceData Parse(Stream data, NpcAppearanceData current) {
 
-    public NpcAppearanceData? TryParse(byte[] data) {
+        // these are usually small, so everything above means something is wrong.
+        if (data.Length > 1024 * 1024)
+            throw new AppearanceImportException(AppearanceImportFailure.UnknownFormat, $"the file has {data.Length} bytes, too many for a character file");
 
-        string rawData;
-        try {
-
-            rawData = Encoding.UTF8.GetString(data);
-            var parsedSpan = new Span<byte>(new byte[4096]);
-            if (Convert.TryFromBase64String(rawData, parsedSpan, out var writtenData)) {
-                rawData = Encoding.UTF8.GetString(parsedSpan[..writtenData]);
-            }
-        } catch (Exception ex) {
-            log.Error(ex, "Could not parse the given structure");
-            return null;
+        using var reader = new StreamReader(data, Encoding.UTF8, leaveOpen: true);
+        var rawData = reader.ReadToEnd();
+        var parsedSpan = new Span<byte>(new byte[4096]);
+        if (Convert.TryFromBase64String(rawData, parsedSpan, out var writtenData)) {
+            rawData = Encoding.UTF8.GetString(parsedSpan[..writtenData]);
         }
 
-        try {
-            var appearance = CharaFileReader.Read(rawData, modelData);
-            if (appearance.ModelCharaId != 0) {                
-                log.Warning("The character file uses model {Model}, so its customize data may not apply as stored", [appearance.ModelCharaId]);
-            }
-
-            return appearance;
-        } catch (InvalidDataException ex) {            
-            log.Warning("Could not read the character file: {Reason}", [ex.Message]);
-            return null;
-        } catch (Exception ex) {
-            log.Warning(ex, "Failed to parse chara file");
-            return null;
+        var appearance = CharaFileReader.Read(rawData, modelData);
+        if (appearance.ModelCharaId != 0) {
+            log.Warning("The character file uses model {Model}, so its customize data may not apply as stored", [appearance.ModelCharaId]);
         }
+
+        return appearance;
     }
 }
 
@@ -54,13 +43,17 @@ public static class CharaFileReader {
         try {
             json = JsonSerializer.Deserialize<JsonObject>(rawData, JsonOptions.CharaFileDefaults);
         } catch (JsonException ex) {
-            throw new InvalidDataException("the file does not contain readable JSON", ex);
+            throw new AppearanceImportException(AppearanceImportFailure.UnknownFormat, "the file does not contain readable json", ex);
         }
 
-        return Read(json ?? throw new InvalidDataException("the file does not contain a JSON object"), modelData);
+        return Read(json ?? throw new AppearanceImportException(AppearanceImportFailure.UnknownFormat, "the file does not contain a json object"), modelData);
     }
 
     public static NpcAppearanceData Read(JsonObject json, ArrpModelData modelData) {
+
+        // Brio and Anamnesis always save the race, so json without one is most likely something else.
+        if (json["Race"] == null)
+            throw new AppearanceImportException(AppearanceImportFailure.UnknownFormat, "the 'Race' entry is missing");
 
         var data = new NpcAppearanceData {
             ModelCharaId = json["ModelType"].GetIntOrNull() ?? 0,
@@ -99,7 +92,7 @@ public static class CharaFileReader {
             BustSize = json["Bust"].GetByteOrNull(),
             FacePaint = json["FacePaint"].GetByteOrNull(),
             FacePaintColor = json["FacePaintColor"].GetByteOrNull(),
-            
+
             Transparency = json["Transparency"].GetFloatOrNull(),
 
             Glasses = (json["Glasses"] as JsonObject)?["GlassesId"].GetUShortOrNull(),
@@ -121,7 +114,7 @@ public static class CharaFileReader {
         data.RightRing = ReadEquipment(json["RightRing"] as JsonObject);
 
         // Depending on the tool which creates the .chara file, it will contain the calculate model scale as heightmultiplier.
-        if (json["HeightMultiplier"].GetFloatOrNull() is { } heightMultiplier 
+        if (json["HeightMultiplier"].GetFloatOrNull() is { } heightMultiplier
             && float.IsFinite(heightMultiplier) && heightMultiplier > 0
             && modelData.ReverseModelScale(data.ModelCharaId, data.Tribe, data.Sex, data.BodyType, heightMultiplier) is { } components) {
             data.Height = components.Height;
@@ -145,15 +138,15 @@ public static class CharaFileReader {
 
         return data;
     }
-  
+
     private static T ReadRequired<T>(JsonObject json, string key, Func<JsonNode, T> read) {
         var node = json[key]
-            ?? throw new InvalidDataException($"the '{key}' entry is missing");
+            ?? throw new AppearanceImportException(AppearanceImportFailure.Damaged, $"the '{key}' entry is missing");
 
         try {
             return read(node);
         } catch (Exception ex) {
-            throw new InvalidDataException($"the '{key}' entry holds {node.ToJsonString()}, which is not a value we know", ex);
+            throw new AppearanceImportException(AppearanceImportFailure.Damaged, $"the '{key}' entry holds {node.ToJsonString()}, which is not a value we know", ex);
         }
     }
 

@@ -20,8 +20,8 @@ public class ArrpItemData(IPluginLog log, IDataManager dataManager) {
     private readonly Dictionary<ItemSlots, List<ulong>> _npcOnlyModels = [];
     private List<Stain>? _stains;
 
-    public Item? GetItem(uint itemID)
-        => _itemSheet.GetRowOrDefault(itemID);
+    public Item? GetItem(uint itemId)
+        => _itemSheet.GetRowOrDefault(itemId);
 
     public Glasses? GetGlasses(uint glassesId)
         => _glassesSheet.GetRowOrDefault(glassesId);

@@ -133,7 +133,8 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
         if (source != SourceFilter.NpcGear) {
             var itemSource = loc["ArrpGuiPicker_Item_Source_Items"];
             foreach (var item in itemData.GetEquippableItems(slot)) {
-                yield return new Entry(item.Name.ToString(), itemSource, item.Icon, new ArrpGuiItemPick(item.ModelMain, item.ModelSub));
+                var offHandModelKey = slot == ItemSlots.MainHand ? item.GetModelKey(ItemSlots.OffHand) : 0;
+                yield return new Entry(item.Name.ToString(), itemSource, item.Icon, new ArrpGuiItemPick(item.GetModelKey(slot), offHandModelKey));
             }
         }
 

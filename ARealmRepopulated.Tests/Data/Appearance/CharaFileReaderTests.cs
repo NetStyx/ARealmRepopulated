@@ -121,24 +121,27 @@ public class CharaFileReaderTests {
     }
 
     [Fact]
-    public void Read_WithMissingRace_ThrowsNamingTheEntry() {
-        var ex = Should.Throw<InvalidDataException>(()
+    public void Read_WithMissingRace_ThrowsUnknownFormatNamingTheEntry() {
+        var ex = Should.Throw<AppearanceImportException>(()
             => Read(MissingRaceFile));
 
+        ex.Failure.ShouldBe(AppearanceImportFailure.UnknownFormat);
         ex.Message.ShouldContain("Race");
     }
 
     [Fact]
-    public void Read_WithUnknownGender_ThrowsNamingTheEntry() {
-        var ex = Should.Throw<InvalidDataException>(()
+    public void Read_WithUnknownGender_ThrowsDamagedNamingTheEntry() {
+        var ex = Should.Throw<AppearanceImportException>(()
             => Read(UnknownGenderFile));
 
+        ex.Failure.ShouldBe(AppearanceImportFailure.Damaged);
         ex.Message.ShouldContain("Gender");
     }
 
     [Fact]
-    public void Read_WithUnreadableJson_ThrowsInvalidData() {
-        Should.Throw<InvalidDataException>(() => Read(NotJsonFile));
+    public void Read_WithUnreadableJson_ThrowsUnknownFormat() {
+        Should.Throw<AppearanceImportException>(() => Read(NotJsonFile))
+            .Failure.ShouldBe(AppearanceImportFailure.UnknownFormat);
     }
 
     [Fact]

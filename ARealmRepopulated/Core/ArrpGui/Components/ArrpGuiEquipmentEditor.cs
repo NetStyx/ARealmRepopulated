@@ -83,9 +83,10 @@ public class ArrpGuiEquipmentEditor(
                 setSelectedWeaponModel(picked is { } weapon ? new WeaponModel(weapon.ModelKey) : null);
                 appearance.HideWeapons = appearance.HideWeapons && picked == null;
                 if (slot == ItemSlots.MainHand) {
+                    var previousOffHand = item?.GetModelKey(ItemSlots.OffHand) ?? 0;
                     if (picked is { OffHandModelKey: not 0 } pair) {
                         appearance.OffHand = new WeaponModel(pair.OffHandModelKey);
-                    } else if (item is { ModelSub: not 0 }) {
+                    } else if (previousOffHand != 0) {
                         appearance.OffHand = null;
                     }
                 }

@@ -996,6 +996,18 @@
   <data name="Notification_Scenario_ImportFailed" xml:space="preserve">
     <value>a</value>
   </data>
+  <data name="Notification_Appearance_Import_UnknownFailure" xml:space="preserve">
+    <value>a</value>
+  </data>  
+  <data name="Notification_Appearance_Import_UnknownFormat" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="Notification_Appearance_Import_Damaged" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="Notification_Appearance_Import_FileNotReadable" xml:space="preserve">
+    <value>a</value>
+  </data>
   <data name="ListWnd_Scenario_Group_Broken" xml:space="preserve">
     <value>a</value>
   </data>

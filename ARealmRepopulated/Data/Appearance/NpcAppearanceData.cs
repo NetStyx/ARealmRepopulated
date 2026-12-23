@@ -1,7 +1,6 @@
 using ARealmRepopulated.Core.Json;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Common.Math;
-using System.Text;
 using System.Text.Json;
 using static FFXIVClientStructs.FFXIV.Client.Game.Character.DrawDataContainer;
 
@@ -190,7 +189,6 @@ public record NpcAppearanceData {
     }
 
     public void SetExactColor(CustomizeIndex index, Vector3 color, float defaultOpacity) {
-
         // lip colors and highlights only show while lipstick and highlights are enabled
         if (index == CustomizeIndex.LipColorFurPattern && !IsOptionEnabled(CustomizeIndex.Mouth)) {
             SetOptionEnabled(CustomizeIndex.Mouth, true);
@@ -200,6 +198,11 @@ public record NpcAppearanceData {
 
         ExtendedAppearance ??= new NpcExtendedAppearance();
         ExtendedAppearance.SetColor(index, color, defaultOpacity);
+    }
+
+    public void SetCustomize(ReadOnlySpan<byte> customize) {
+        foreach (var index in Enum.GetValues<CustomizeIndex>())
+            SetCustomize(index, customize[(int)index]);
     }
 
     public bool HasFacialFeature(int bit)
@@ -239,6 +242,10 @@ public record NpcAppearanceData {
         => index is CustomizeIndex.EyeShape or CustomizeIndex.Mouth or CustomizeIndex.FacePaint;
 
     private byte GetCustomize(CustomizeIndex index) => index switch {
+        CustomizeIndex.Race => (byte)Race,
+        CustomizeIndex.Sex => (byte)Sex,
+        CustomizeIndex.BodyType => (byte)BodyType,
+        CustomizeIndex.Tribe => (byte)Tribe,
         CustomizeIndex.Height => Height.GetValueOrDefault(),
         CustomizeIndex.Face => Face.GetValueOrDefault(),
         CustomizeIndex.HairStyle => HairStyle.GetValueOrDefault(),
@@ -266,6 +273,10 @@ public record NpcAppearanceData {
 
     private void SetCustomize(CustomizeIndex index, byte value) {
         switch (index) {
+            case CustomizeIndex.Race: Race = (NpcRace)value; break;
+            case CustomizeIndex.Sex: Sex = (NpcSex)value; break;
+            case CustomizeIndex.BodyType: BodyType = (NpcBodyType)value; break;
+            case CustomizeIndex.Tribe: Tribe = (NpcTribe)value; break;
             case CustomizeIndex.Height: Height = value; break;
             case CustomizeIndex.Face: Face = value; break;
             case CustomizeIndex.HairStyle: HairStyle = value; break;
@@ -303,17 +314,6 @@ public record NpcAppearanceData {
             ?? throw new InvalidOperationException($"Could not create resourcestream for file {fileName}");
         return JsonSerializer.Deserialize<NpcAppearanceData>(resourceStream, SerializerOptions)
             ?? throw new InvalidOperationException($"Could not deserialize file {fileName}");
-    }
-
-    public static NpcAppearanceData FromBase64(string data) {
-        var jsonData = Convert.FromBase64String(data);
-
-        return JsonSerializer.Deserialize<NpcAppearanceData>(jsonData, SerializerOptions)
-            ?? throw new InvalidOperationException($"Could not deserialize file ");
-    }
-
-    public string ToBase64() {
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(this, SerializerOptions)));
     }
 }
 
