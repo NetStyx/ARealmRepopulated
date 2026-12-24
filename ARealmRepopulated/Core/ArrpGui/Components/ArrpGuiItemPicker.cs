@@ -5,10 +5,11 @@ using ARealmRepopulated.Infrastructure;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 using System.Numerics;
+using Item = Lumina.Excel.Sheets.Item;
 
 namespace ARealmRepopulated.Core.ArrpGui.Components;
 
-public readonly record struct ArrpGuiItemPick(ulong ModelKey, ulong OffHandModelKey);
+public readonly record struct ArrpGuiItemPick(ulong ModelKey, Item? Item);
 
 public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, ArrpTranslation loc) {
 
@@ -123,7 +124,7 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
     private IEnumerable<Entry> GetEntries(ItemSlots slot) {
         if (slot == ItemSlots.Glasses) {
             foreach (var glasses in itemData.GetNamedGlasses()) {
-                yield return new Entry(glasses.Name.ToString(), string.Empty, (uint)glasses.Icon, new ArrpGuiItemPick(glasses.RowId, 0));
+                yield return new Entry(glasses.Name.ToString(), string.Empty, (uint)glasses.Icon, new ArrpGuiItemPick(glasses.RowId, null));
             }
             yield break;
         }
@@ -133,15 +134,14 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
         if (source != SourceFilter.NpcGear) {
             var itemSource = loc["ArrpGuiPicker_Item_Source_Items"];
             foreach (var item in itemData.GetEquippableItems(slot)) {
-                var offHandModelKey = slot == ItemSlots.MainHand ? item.GetModelKey(ItemSlots.OffHand) : 0;
-                yield return new Entry(item.Name.ToString(), itemSource, item.Icon, new ArrpGuiItemPick(item.GetModelKey(slot), offHandModelKey));
+                yield return new Entry(item.Name.ToString(), itemSource, item.Icon, new ArrpGuiItemPick(item.GetModelKey(slot), item));
             }
         }
 
         if (source != SourceFilter.Items) {
             var npcSource = loc["ArrpGuiPicker_Item_Source_NpcGear"];
             foreach (var model in itemData.GetNpcOnlyModels(slot)) {
-                yield return new Entry(DescribeModel(slot, model), npcSource, 0, new ArrpGuiItemPick(model, 0));
+                yield return new Entry(DescribeModel(slot, model), npcSource, 0, new ArrpGuiItemPick(model, null));
             }
         }
     }

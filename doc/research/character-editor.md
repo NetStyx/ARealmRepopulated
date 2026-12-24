@@ -12,9 +12,10 @@ Then came the edge cases.
 
 ### Empty slots
 
-Ids 0 and 1 seemed empty but thats plainly wrong. Only a key (Set, Base, Variant) of all zeros is considered empty. `DrawDataContainer.LoadWeapon` creates no weapon for it, and `CharaView.UnequipGear` and `DrawDataContainer.HideHeadgear` write it for gear. For every other key `Human.ResolveMdlPath` and `Weapon.ResolveMdlPath` build a path. A key without a file shows nothing, so much so that in fact 2.555 npcs rows put id 1 on the head and 497 on the hands. With that in mind:
+Ids 0 and 1 seemed empty but thats plainly wrong. Only a key (Set, Base, Variant) of all zeros is considered empty. `DrawDataContainer.LoadWeapon` creates no weapon for it, and `CharaView.UnequipGear` and `DrawDataContainer.HideHeadgear` write it for gear. For every other key `Human.ResolveMdlPath` and `Weapon.ResolveMdlPath` build a path. For gear, a key without a file shows nothing, so much so that in fact 2.555 npcs rows put id 1 on the head and 497 on the hands. With that in mind:
 - Id 0 loads `e0000`, so id 0 with a variant looks the same as no gear at all.
 - Id 1 is real gear (180 items use it). It has models for body, legs, feet and accessories.
+- A weapon without a model file straight up does not display the actor at all.
 - `0xFFFFFFFF` only exists in the sheets. `CharacterSetupContainer.SetupEventNpc` turns it into an empty slot:
 
 ```c

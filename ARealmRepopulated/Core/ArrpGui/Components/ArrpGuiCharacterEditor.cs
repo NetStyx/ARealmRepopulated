@@ -31,6 +31,7 @@ public class ArrpGuiCharacterEditor(
     NpcAppearanceRandomizer appearanceRandomizer,
     NpcAppearanceDataParser appearanceDataParser,
     ArrpModelData modelData,
+    ArrpItemData itemData,
     ArrpTerritoryData territoryData,
     ArrpCharacterCreationData characterCreationData,
     ArrpEventService eventService,
@@ -227,6 +228,9 @@ public class ArrpGuiCharacterEditor(
     private void ApplyImport(ICharacterDefinition character, AppearanceImportResult import, TransferState buttonState) {
         buttonState.SetResult(import.Appearance != null);
         if (import.Appearance != null) {
+            var weapons = itemData.GetDisplayableWeaponPair(import.Appearance.MainHand, import.Appearance.OffHand);
+            import.Appearance.MainHand = weapons.MainHand;
+            import.Appearance.OffHand = weapons.OffHand;
             character.Appearance = import.Appearance;
         } else {
             notificationManager.AddNotification(new Notification {

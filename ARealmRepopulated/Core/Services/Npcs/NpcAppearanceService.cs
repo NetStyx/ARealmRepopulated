@@ -14,7 +14,7 @@ using static FFXIVClientStructs.FFXIV.Client.Game.Character.DrawDataContainer;
 
 namespace ARealmRepopulated.Core.Services.Npcs;
 
-public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog log, ArrpAnimationData animationData, ArrpModelData modelData, ArrpNpcData npcData, ArrpCharacterCreationData creationData) {
+public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog log, ArrpAnimationData animationData, ArrpModelData modelData, ArrpNpcData npcData, ArrpCharacterCreationData creationData, ArrpItemData itemData) {
 
     public enum Animations : ushort {
         None = 0,
@@ -63,8 +63,9 @@ public unsafe class NpcAppearanceService(IObjectTable objectTable, IPluginLog lo
         chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.FacePaint] = file.FacePaint.GetValueOrDefault();
         chara->DrawData.CustomizeData.Data[(int)CustomizeIndex.FacePaintColor] = file.FacePaintColor.GetValueOrDefault();
 
-        file.MainHand?.Apply(chara, isMainHand: true);
-        file.OffHand?.Apply(chara, isMainHand: false);
+        var weapons = itemData.GetDisplayableWeaponPair(file.MainHand, file.OffHand);
+        weapons.MainHand?.Apply(chara, isMainHand: true);
+        weapons.OffHand?.Apply(chara, isMainHand: false);
 
         file.HeadGear?.Apply(chara, EquipmentSlot.Head);
         file.Body?.Apply(chara, EquipmentSlot.Body);

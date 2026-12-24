@@ -1,6 +1,7 @@
 using ARealmRepopulated.Core.Json;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Common.Math;
+using Lumina.Excel.Sheets;
 using System.Text.Json;
 using static FFXIVClientStructs.FFXIV.Client.Game.Character.DrawDataContainer;
 
@@ -230,6 +231,19 @@ public record NpcAppearanceData {
     public static byte StripYoungNpcRaceBit(byte tailShape)
         => (byte)(tailShape & ~YoungNpcRaceBit);
 
+    public void EquipWeapon(ItemSlots slot, Item item) {
+        var weapon = new WeaponModel(item.GetModelKey(slot));
+        if (slot == ItemSlots.OffHand) {
+            OffHand = weapon;
+            return;
+        }
+
+        MainHand = weapon;
+        if (item.IsTwoHanded()) {
+            OffHand = new WeaponModel(item.GetModelKey(ItemSlots.OffHand));
+        }
+    }
+
     public void ResetModel() {
         ModelCharaId = 0;
         ModelSkeletonId = 0;
@@ -335,6 +349,11 @@ public record WeaponModel {
 
     public ulong ToModelKey()
         => ItemModelData.CalculateModel(ModelSetId, Base, Variant);
+
+    // The game draws the left hand of these fists from the main hand (set + 50) and reads their gloves from the off hand.
+    // See DrawDataContainer.LoadWeapon in /doc/research/character-editor.md.
+    public bool HasFixedOffHand()
+        => ModelSetId is >= 1601 and <= 1650;
 
     public unsafe void Apply(Character* actor, bool isMainHand) {
 

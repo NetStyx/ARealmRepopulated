@@ -510,6 +510,9 @@ Use it for models the game draws above or below the ground, like the ones that f
   <data name="ScenarioEditor_ActorData_Appearance_EOffHand" xml:space="preserve">
     <value>Offhand</value>
   </data>
+  <data name="ScenarioEditor_ActorData_Appearance_EOffHand_Desc" xml:space="preserve">
+    <value>The main hand model cannot be displayed on its own.</value>
+  </data>
   <data name="ScenarioEditor_ActorData_Appearance_EHeadgear" xml:space="preserve">
     <value>Headgear</value>
   </data>

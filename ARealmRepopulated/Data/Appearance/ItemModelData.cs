@@ -145,8 +145,9 @@ public static class LumiaItemExtension {
     public static bool IsSlottableAs(this Item item, ItemSlots slot)
         => ItemModelData.Slottable(slot, item);
 
-    // An item can carry two models. ModelMain is the one shown in the slot the item is equipped in. On a main hand weapon,
-    // ModelSub is a second part that is shown in another slot (ninja daggers, two handed staffs, some fist weapons).    
+    public static bool IsTwoHanded(this Item item)
+        => item.EquipSlotCategory.Value.OffHand == -1;
+
     public static ulong GetModelKey(this Item item, ItemSlots slot)
         => (slot != ItemSlots.MainHand) && item.IsSlottableAs(ItemSlots.MainHand) ? item.ModelSub : item.ModelMain;
 }
