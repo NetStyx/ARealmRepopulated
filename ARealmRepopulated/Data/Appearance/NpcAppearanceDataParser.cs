@@ -90,18 +90,13 @@ public class AppearanceParserAttribute : Attribute {
 }
 
 // The formats we import:
-// | Format     | App                       | Recognized by                        | Design inside                       |
+//
+// | Format     | Plugin                    | Recognized by                        | Design inside                       |
 // |------------|---------------------------|--------------------------------------|-------------------------------------|
-// | .chara     | Brio, Anamnesis           | json object with Race                | none, a format of its own           |
+// | .chara     | Brio, Anamnesis           | json object with Race                | is its own format                   |
 // | .pcp       | Penumbra and Glamourer    | zip archive with character.json      | GLM State json, Glamourer.Design    |
 // | .mcdf      | Mare Synchronos and forks | LZ4 stream starting with MCDF        | GLM export (State), GlamourerData   |
 // | GLM export | Glamourer                 | base64, gzip behind the version byte | gzipped GLM Design or GLM State     |
-//
-// The Glamourer design json inside them:
-// | Design     | App                       | Recognized by                        | Contains                            |
-// |------------|---------------------------|--------------------------------------|-------------------------------------|
-// | GLM Design | Glamourer/Designs         | has an Identifier                    | a saved design                      |
-// | GLM State  | Glamourer/Actors          | has no Identifier                    | the current state of a character    |
 //
 // Version numbers are not checked. Data is imported when it has the shape the parser reads, so a new version that
 // keeps that shape stays importable.

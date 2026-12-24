@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace ARealmRepopulated.Data.Appearance.Parser.Glamourer;
 
 /// <summary>
-/// Applies a Glamourer design onto the current appearance.
+/// Reads a Glamourer design.
 /// </summary>
 public static class GlmDesignReader {
 
@@ -108,7 +108,6 @@ public static class GlmDesignReader {
         var rawBytes = customize["Array"].GetStringOrNull();
         var appliesClan = ReadApplied(customize, "Clan") != null;
 
-        // No model id means human.
         if (rawBytes != null || appliesClan) {
             data.ModelCharaId = customize["ModelId"].GetIntOrNull() ?? 0;
             data.ModelSkeletonId = 0;
@@ -119,13 +118,12 @@ public static class GlmDesignReader {
             return;
         }
 
-        // Every option is written for a human, so a missing one means the design is laid out differently.
         foreach (var (name, setOption) in CustomizeOptions) {
             var entry = customize[name] as JsonObject;
             var value = entry?["Value"].GetByteOrNull()
                 ?? throw new AppearanceImportException(AppearanceImportFailure.Damaged, $"the design has no readable value for the option {name}");
 
-            // Glamourer has no checkbox for these two. They belong to the clan.
+            // Glamourer has no switch for these two, but they are always applied when the clan is applied.
             var isApplied = name is "Race" or "BodyType" ? appliesClan : IsApplied(entry!);
             if (isApplied)
                 setOption(data, value);
@@ -190,12 +188,12 @@ public static class GlmDesignReader {
             return null;
         }
 
-        // Glamourer allows negative color values, the game shows them as zero.
+        // Glamourer allows negative color values, the game would clamp them to 0. So we do the same here to avoid importing a color that is not possible in-game.
+        // Also, the design contains the root of the color, but the game expects the square of that value.
         red = MathF.Max(red, 0f);
         green = MathF.Max(green, 0f);
         blue = MathF.Max(blue, 0f);
 
-        // The design stores the square root of each color channel, the game uses the square.
         return new Vector3(red * red, green * green, blue * blue);
     }
 
@@ -211,7 +209,7 @@ public static class GlmDesignReader {
     private static JsonObject? ReadApplied(JsonObject? parent, string name)
         => parent?[name] is JsonObject entry && IsApplied(entry) ? entry : null;
 
-    // Glamourer writes an apply flag only when it is set, so a missing one means not applied.
+    // An apply flag is optional, if it is missing it means not applied.
     private static bool IsApplied(JsonObject entry, string flag = "Apply")
         => entry[flag].GetBoolOrNull() == true;
 }

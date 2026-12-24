@@ -2,9 +2,10 @@ using ARealmRepopulated.Infrastructure;
 
 namespace ARealmRepopulated.Data.Appearance.Parser.Glamourer;
 
-// Special handling for a Glamourer design which encodes the model, variant and type in a single ulong. That means it is either:
-// - A row in the item or the glasses sheet
-// - A model without an item when bit 48 is set (CustomItemId):
+// Glamourer stores an item as a single ulong, which is one of these:
+// - A row in the item sheet
+// - A row in the glasses sheet, with bit 49 set on top (missing in early designs)
+// - A model without an item when bit 48 is set. Model, weapon type, variant and item type are packed (CustomItemId):
 //   https://github.com/Ottermandias/Penumbra.GameData/blob/a636d1d9c6a6f6a53a0024a45c84cd85674337a3/Structs/IdTypes.cs#L218-L254
 // - A placeholder a little below uint.MaxValue, for an empty slot (NothingId) or the npc smallclothes (SmallclothesId):
 //   https://github.com/Ottermandias/Glamourer/blob/2a0fb8f1fa66efe0fde307a08a4b3d485437f745/Glamourer/Services/ItemManager.cs#L47-L54
