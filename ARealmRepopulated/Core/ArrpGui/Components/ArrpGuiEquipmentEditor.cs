@@ -76,22 +76,26 @@ public class ArrpGuiEquipmentEditor(
             var item = itemData.FindItem(slot, model?.ModelSetId ?? 0, model?.Base ?? 0, model?.Variant ?? 0);
 
             var modelKey = model?.ToModelKey() ?? 0;
-            if (DrawItemButton(item?.Icon ?? 0, DescribeItem(slot, item, modelKey), DyeChannels)) {
-                itemPicker.OpenPopup();
-            }
-            if (itemPicker.Popup(slot, modelKey, out var picked)) {
-                setSelectedWeaponModel(picked is { } weapon ? new WeaponModel(weapon.ModelKey) : null);
-                appearance.HideWeapons = appearance.HideWeapons && picked == null;
-                if (slot == ItemSlots.MainHand) {
-                    if (picked is { OffHandModelKey: not 0 } pair) {
-                        appearance.OffHand = new WeaponModel(pair.OffHandModelKey);
-                    } else if (item is { ModelSub: not 0 }) {
-                        appearance.OffHand = null;
-                    }
+            var fixedOffhand = slot == ItemSlots.OffHand && appearance.MainHand?.HasFixedOffHand() == true;
+            using (ImRaii.Disabled(fixedOffhand)) {
+                if (DrawItemButton(item?.Icon ?? 0, DescribeItem(slot, item, modelKey), DyeChannels)) {
+                    itemPicker.OpenPopup();
                 }
             }
+            if (fixedOffhand) {
+                ArrpGuiLayout.Tooltip(loc["ScenarioEditor_ActorData_Appearance_EOffHand_Desc"]);
+            }
+            if (itemPicker.Popup(slot, modelKey, out var picked)) {
+                if (picked?.Item is { } pickedItem) {
+                    appearance.EquipWeapon(slot, pickedItem);
+                } else {
+                    setSelectedWeaponModel(picked is { } npcWeapon ? new WeaponModel(npcWeapon.ModelKey) : null);
+                }
+                appearance.OffHand = itemData.GetDisplayableWeaponPair(appearance.MainHand, appearance.OffHand).OffHand;
+                appearance.HideWeapons = appearance.HideWeapons && picked == null;
+            }
 
-            using var disabled = ImRaii.Disabled(model == null || model.ModelSetId == 0);
+            using var disabled = ImRaii.Disabled(modelKey == 0);
             var stain0 = model?.Stain0 ?? 0;
             var stain1 = model?.Stain1 ?? 0;
             if (DrawDyes(ref stain0, ref stain1) && model != null) {

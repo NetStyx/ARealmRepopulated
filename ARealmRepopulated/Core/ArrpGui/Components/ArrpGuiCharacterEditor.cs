@@ -11,11 +11,13 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Interface;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.ImGuiFileDialog;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
+using System.IO;
 using System.Numerics;
 
 namespace ARealmRepopulated.Core.ArrpGui.Components;
@@ -29,6 +31,7 @@ public class ArrpGuiCharacterEditor(
     NpcAppearanceRandomizer appearanceRandomizer,
     NpcAppearanceDataParser appearanceDataParser,
     ArrpModelData modelData,
+    ArrpItemData itemData,
     ArrpTerritoryData territoryData,
     ArrpCharacterCreationData characterCreationData,
     ArrpEventService eventService,
@@ -37,6 +40,7 @@ public class ArrpGuiCharacterEditor(
     ArrpGuiNpcListPicker npcListPicker,
     ArrpGuiNpcPicker npcPicker,
     FileDialogManager fileDialogManager,
+    INotificationManager notificationManager,
     ArrpTranslation loc) {
 
     private readonly TransferState _appearanceDataImportState = new() { DefaultIcon = FontAwesomeIcon.ClipboardCheck };
@@ -173,18 +177,7 @@ public class ArrpGuiCharacterEditor(
 
         ImGui.TableNextColumn();
         if (DrawAppearanceSourceButton(fileImportIcon, importFileTooltip, fileImportColor)) {
-            fileDialogManager.OpenFileDialog($"{loc["ScenarioEditor_ActorData_Appearance_Setup_ImportFile_Select"]}##arrpAppearanceFileSelector", "Character Files (.chara){.chara},All Files{.*}", (b, s) => {
-                if (b && s.Count > 0) {
-                    var appearanceData = appearanceDataParser.TryParseAppearanceFile(s[0]);
-                    if (appearanceData != null) {
-                        character.Appearance = appearanceData;
-                        _appearanceFileImportState.SetResult(true);
-                    } else {
-                        _appearanceFileImportState.SetResult(false);
-                    }
-                }
-
-            }, 1, isModal: true, startPath: null);
+            OpenAppearanceFileDialog(character);
         }
 
         _appearanceDataImportState.CheckState(out var dataImportIcon, out var dataImportColor);
@@ -195,16 +188,60 @@ public class ArrpGuiCharacterEditor(
 
         ImGui.TableNextColumn();
         if (DrawAppearanceSourceButton(dataImportIcon, importDataTooltip, dataImportColor)) {
-            var clipboardContents = ImGui.GetClipboardText();
-            if (!string.IsNullOrWhiteSpace(clipboardContents)) {
-                var appearanceData = appearanceDataParser.TryParseAppearanceData(clipboardContents);
-                if (appearanceData != null) {
-                    character.Appearance = appearanceData;
-                    _appearanceDataImportState.SetResult(true);
-                } else {
-                    _appearanceDataImportState.SetResult(false);
-                }
+            ApplyImport(character, appearanceDataParser.TryParseAppearanceData(ImGui.GetClipboardText(), character.Appearance), _appearanceDataImportState);
+        }
+    }
+
+    private void OpenAppearanceFileDialog(ICharacterDefinition character) {
+        fileDialogManager.CustomSideBarItems.Clear();
+
+        // If the user had modding tools installed, we can assume they have character files in their documents folder.         
+        var documentsFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        foreach (var toolFolder in (string[])["Anamnesis", "Brio"]) {
+            var characterFolder = Path.Combine(documentsFolder, toolFolder, "Characters");
+            if (Directory.Exists(characterFolder)) {
+                fileDialogManager.CustomSideBarItems.Add((toolFolder, characterFolder, FontAwesomeIcon.User, -1));
             }
+        }
+
+        // Dalamud is behind the c++ implementation of the file dialog. The side effect of that is that we cant
+        // show a nice label for the ".*" - if we try, it fails because it applies the whole label as a filter. So we just have to live with it for now.
+        var fileFilter = config.RuntimeConfig.ModdingToolsInstalled || fileDialogManager.CustomSideBarItems.Count > 0
+            ? "Character Files{.chara,.mcdf,.pcp},.*"
+            : ".*";
+
+        var startFolder = Directory.Exists(config.ActorDefinitionFolder) ? config.ActorDefinitionFolder : null;
+
+        fileDialogManager.OpenFileDialog($"{loc["ScenarioEditor_ActorData_Appearance_Setup_ImportFile_Select"]}##arrpAppearanceFileSelector", fileFilter, (b, s) => {
+            if (b && s.Count > 0) {
+                var selectedFile = s[0];
+
+                ApplyImport(character, appearanceDataParser.TryParseAppearanceFile(selectedFile, character.Appearance), _appearanceFileImportState);
+
+                config.ActorDefinitionFolder = Path.GetDirectoryName(selectedFile)!;
+                config.Save();
+            }
+
+        }, 1, isModal: true, startPath: startFolder);
+    }
+
+    private void ApplyImport(ICharacterDefinition character, AppearanceImportResult import, TransferState buttonState) {
+        buttonState.SetResult(import.Appearance != null);
+        if (import.Appearance != null) {
+            var weapons = itemData.GetDisplayableWeaponPair(import.Appearance.MainHand, import.Appearance.OffHand);
+            import.Appearance.MainHand = weapons.MainHand;
+            import.Appearance.OffHand = weapons.OffHand;
+            character.Appearance = import.Appearance;
+        } else {
+            notificationManager.AddNotification(new Notification {
+                Type = NotificationType.Warning,
+                Content = import.Failure switch {
+                    AppearanceImportFailure.UnknownFormat => loc["Notification_Appearance_Import_UnknownFormat"],
+                    AppearanceImportFailure.Damaged => loc["Notification_Appearance_Import_Damaged"],
+                    AppearanceImportFailure.FileNotReadable => loc["Notification_Appearance_Import_FileNotReadable"],
+                    _ => loc["Notification_Appearance_Import_UnknownFailure"]
+                }
+            });
         }
     }
 

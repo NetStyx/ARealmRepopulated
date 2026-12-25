@@ -510,6 +510,9 @@ Use it for models the game draws above or below the ground, like the ones that f
   <data name="ScenarioEditor_ActorData_Appearance_EOffHand" xml:space="preserve">
     <value>Offhand</value>
   </data>
+  <data name="ScenarioEditor_ActorData_Appearance_EOffHand_Desc" xml:space="preserve">
+    <value>The main hand model cannot be displayed on its own.</value>
+  </data>
   <data name="ScenarioEditor_ActorData_Appearance_EHeadgear" xml:space="preserve">
     <value>Headgear</value>
   </data>
@@ -1002,6 +1005,18 @@ This might impact performance. Ensure that the actions are valid for the actor o
   </data>
   <data name="Notification_Scenario_ImportFailed" xml:space="preserve">
     <value>The clipboard does not contain a scenario that can be imported.</value>
+  </data>
+  <data name="Notification_Appearance_Import_UnknownFailure" xml:space="preserve">
+    <value>An unknown error occurred during import.</value>
+  </data>
+  <data name="Notification_Appearance_Import_UnknownFormat" xml:space="preserve">
+    <value>No usable appearance data was found during the import.</value>
+  </data>
+  <data name="Notification_Appearance_Import_Damaged" xml:space="preserve">
+    <value>Unable to import character. The appearance data cannot be parsed.</value>
+  </data>
+  <data name="Notification_Appearance_Import_FileNotReadable" xml:space="preserve">
+    <value>This file cannot be opened.</value>
   </data>
   <data name="ListWnd_Scenario_Group_Broken" xml:space="preserve">
     <value>Broken files</value>

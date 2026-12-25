@@ -1,7 +1,7 @@
 using ARealmRepopulated.Core.Json;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Common.Math;
-using System.Text;
+using Lumina.Excel.Sheets;
 using System.Text.Json;
 using static FFXIVClientStructs.FFXIV.Client.Game.Character.DrawDataContainer;
 
@@ -190,7 +190,6 @@ public record NpcAppearanceData {
     }
 
     public void SetExactColor(CustomizeIndex index, Vector3 color, float defaultOpacity) {
-
         // lip colors and highlights only show while lipstick and highlights are enabled
         if (index == CustomizeIndex.LipColorFurPattern && !IsOptionEnabled(CustomizeIndex.Mouth)) {
             SetOptionEnabled(CustomizeIndex.Mouth, true);
@@ -200,6 +199,11 @@ public record NpcAppearanceData {
 
         ExtendedAppearance ??= new NpcExtendedAppearance();
         ExtendedAppearance.SetColor(index, color, defaultOpacity);
+    }
+
+    public void SetCustomize(ReadOnlySpan<byte> customize) {
+        foreach (var index in Enum.GetValues<CustomizeIndex>())
+            SetCustomize(index, customize[(int)index]);
     }
 
     public bool HasFacialFeature(int bit)
@@ -227,6 +231,19 @@ public record NpcAppearanceData {
     public static byte StripYoungNpcRaceBit(byte tailShape)
         => (byte)(tailShape & ~YoungNpcRaceBit);
 
+    public void EquipWeapon(ItemSlots slot, Item item) {
+        var weapon = new WeaponModel(item.GetModelKey(slot));
+        if (slot == ItemSlots.OffHand) {
+            OffHand = weapon;
+            return;
+        }
+
+        MainHand = weapon;
+        if (item.IsTwoHanded()) {
+            OffHand = new WeaponModel(item.GetModelKey(ItemSlots.OffHand));
+        }
+    }
+
     public void ResetModel() {
         ModelCharaId = 0;
         ModelSkeletonId = 0;
@@ -239,6 +256,10 @@ public record NpcAppearanceData {
         => index is CustomizeIndex.EyeShape or CustomizeIndex.Mouth or CustomizeIndex.FacePaint;
 
     private byte GetCustomize(CustomizeIndex index) => index switch {
+        CustomizeIndex.Race => (byte)Race,
+        CustomizeIndex.Sex => (byte)Sex,
+        CustomizeIndex.BodyType => (byte)BodyType,
+        CustomizeIndex.Tribe => (byte)Tribe,
         CustomizeIndex.Height => Height.GetValueOrDefault(),
         CustomizeIndex.Face => Face.GetValueOrDefault(),
         CustomizeIndex.HairStyle => HairStyle.GetValueOrDefault(),
@@ -266,6 +287,10 @@ public record NpcAppearanceData {
 
     private void SetCustomize(CustomizeIndex index, byte value) {
         switch (index) {
+            case CustomizeIndex.Race: Race = (NpcRace)value; break;
+            case CustomizeIndex.Sex: Sex = (NpcSex)value; break;
+            case CustomizeIndex.BodyType: BodyType = (NpcBodyType)value; break;
+            case CustomizeIndex.Tribe: Tribe = (NpcTribe)value; break;
             case CustomizeIndex.Height: Height = value; break;
             case CustomizeIndex.Face: Face = value; break;
             case CustomizeIndex.HairStyle: HairStyle = value; break;
@@ -304,17 +329,6 @@ public record NpcAppearanceData {
         return JsonSerializer.Deserialize<NpcAppearanceData>(resourceStream, SerializerOptions)
             ?? throw new InvalidOperationException($"Could not deserialize file {fileName}");
     }
-
-    public static NpcAppearanceData FromBase64(string data) {
-        var jsonData = Convert.FromBase64String(data);
-
-        return JsonSerializer.Deserialize<NpcAppearanceData>(jsonData, SerializerOptions)
-            ?? throw new InvalidOperationException($"Could not deserialize file ");
-    }
-
-    public string ToBase64() {
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(this, SerializerOptions)));
-    }
 }
 
 [Serializable]
@@ -335,6 +349,11 @@ public record WeaponModel {
 
     public ulong ToModelKey()
         => ItemModelData.CalculateModel(ModelSetId, Base, Variant);
+
+    // The game draws the left hand of these fists from the main hand (set + 50) and reads their gloves from the off hand.
+    // See DrawDataContainer.LoadWeapon in /doc/research/character-editor.md.
+    public bool HasFixedOffHand()
+        => ModelSetId is >= 1601 and <= 1650;
 
     public unsafe void Apply(Character* actor, bool isMainHand) {
 

@@ -144,6 +144,12 @@ public class ItemModelData {
 public static class LumiaItemExtension {
     public static bool IsSlottableAs(this Item item, ItemSlots slot)
         => ItemModelData.Slottable(slot, item);
+
+    public static bool IsTwoHanded(this Item item)
+        => item.EquipSlotCategory.Value.OffHand == -1;
+
+    public static ulong GetModelKey(this Item item, ItemSlots slot)
+        => (slot != ItemSlots.MainHand) && item.IsSlottableAs(ItemSlots.MainHand) ? item.ModelSub : item.ModelMain;
 }
 
 public static class ItemSlotExtensions {

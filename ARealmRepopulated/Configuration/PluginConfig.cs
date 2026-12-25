@@ -59,6 +59,8 @@ public class PluginConfig : IPluginConfiguration {
 
     public bool OnboardingCompleted { get; set; } = false;
 
+    public string ActorDefinitionFolder { get; set; } = "";
+
     public void Save() {
         PluginInterface.SavePluginConfig(this);
     }

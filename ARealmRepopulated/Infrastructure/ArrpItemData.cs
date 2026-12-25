@@ -20,8 +20,8 @@ public class ArrpItemData(IPluginLog log, IDataManager dataManager) {
     private readonly Dictionary<ItemSlots, List<ulong>> _npcOnlyModels = [];
     private List<Stain>? _stains;
 
-    public Item? GetItem(uint itemID)
-        => _itemSheet.GetRowOrDefault(itemID);
+    public Item? GetItem(uint itemId)
+        => _itemSheet.GetRowOrDefault(itemId);
 
     public Glasses? GetGlasses(uint glassesId)
         => _glassesSheet.GetRowOrDefault(glassesId);
@@ -31,7 +31,9 @@ public class ArrpItemData(IPluginLog log, IDataManager dataManager) {
 
     public List<Item> GetEquippableItems(ItemSlots slot) {
         if (!_equippableItems.TryGetValue(slot, out var items)) {
-            _equippableItems[slot] = items = [.. _itemSheet.Where(i => i.ModelMain != 0 && !i.Name.IsEmpty && i.IsSlottableAs(slot))];
+            // There are some npc which hold a clawhammer in their main hand .. neat, lets have that as well.
+            var itemSlot = slot == ItemSlots.MainHand ? ItemSlots.Weapons : slot;
+            _equippableItems[slot] = items = [.. _itemSheet.Where(i => i.ModelMain != 0 && !i.Name.IsEmpty && i.IsSlottableAs(itemSlot))];
         }
         return items;
     }
@@ -49,7 +51,7 @@ public class ArrpItemData(IPluginLog log, IDataManager dataManager) {
                 .Concat(_enpcBaseSheet.Select(n => GetSlotModel(n, slot)))
                 .Where(m => !itemModels.Contains(m))
                 .Distinct()
-                .Where(m => HasModel(slot, m))
+                .Where(m => ModelFileExists(slot, ItemModelData.DecodeModel(slot, m)))
                 .OrderBy(m => ItemModelData.DecodeModel(slot, m))];
         }
         return models;
@@ -57,9 +59,24 @@ public class ArrpItemData(IPluginLog log, IDataManager dataManager) {
 
     // The game loads whatever a key says, and surprise, many keys in the sheets lead nowhere: id 1 has a body and legs but no head or hands, 
     // and uint.MaxValue is how they clear a slot. See /doc/research/character-editor.md.
-    private bool HasModel(ItemSlots slot, ulong model) {
-        var parts = ItemModelData.DecodeModel(slot, model);
-        return !parts.IsEmpty && ItemModelData.GetModelPaths(slot, parts).Any(dataManager.FileExists);
+    private bool ModelFileExists(ItemSlots slot, ItemModelParts parts)
+        => !parts.IsEmpty && ItemModelData.GetModelPaths(slot, parts).Any(dataManager.FileExists);
+
+    private bool ModelFileExists(WeaponModel weapon)
+        => ModelFileExists(ItemSlots.Weapons, new ItemModelParts(weapon.ModelSetId, weapon.Base, weapon.Variant));
+
+    /// <summary>
+    /// Certain equipment has special handling on their visibility with a fixed off hand model (Fists of Sephiroth for example). 
+    /// Mismatching weapon models in this case would cause the actor to be invisible, so we add a failsafe here.
+    /// </summary>
+    public WeaponPair GetDisplayableWeaponPair(WeaponModel? mainHand, WeaponModel? offHand) {
+        var mainHandModelExists = mainHand != null && ModelFileExists(mainHand) ? mainHand : null;
+        var offHandModelExists = offHand != null && ModelFileExists(offHand);
+
+        if (mainHandModelExists?.HasFixedOffHand() == true)
+            return new WeaponPair(mainHandModelExists, offHandModelExists ? null : offHand);
+
+        return new WeaponPair(mainHandModelExists, offHandModelExists ? offHand : null);
     }
 
     private static ulong GetSlotModel(NpcEquip equip, ItemSlots slot) => slot switch {
@@ -136,3 +153,5 @@ public class ArrpItemData(IPluginLog log, IDataManager dataManager) {
         return modelCache;
     }
 }
+
+public readonly record struct WeaponPair(WeaponModel? MainHand, WeaponModel? OffHand);

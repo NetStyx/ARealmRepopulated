@@ -74,6 +74,19 @@
         "resolved": "4.4.0",
         "contentHash": "gwJEfIGS7FhykvtZoscwXj/XwW+mJY6UbAZk+qtLKFUGWC95kfKXnj8VkxsZQnWBxJemM/q664rGLN5nf+OHZw=="
       },
+      "K4os.Compression.LZ4": {
+        "type": "Transitive",
+        "resolved": "1.3.10",
+        "contentHash": "l3g0kcCqfBexHwKj376uqYexxXZr/w0RpnhVR/Xu0w/B3tvbFG4hF5vyXJqkd6N8y8S7mrSe+0YOm07GbLlmmg=="
+      },
+      "K4os.Compression.LZ4.Legacy": {
+        "type": "Transitive",
+        "resolved": "1.3.10",
+        "contentHash": "lPNd5+Uu7YXEmJ7T3Pvr0o0j9BtjjoQk6XsBDDQYYgWHhT1c7VlWTqe+a+YCJhh/WTBCGb05uLJQjynxSEsGAw==",
+        "dependencies": {
+          "K4os.Compression.LZ4": "1.3.10"
+        }
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -272,6 +285,7 @@
         "type": "Project",
         "dependencies": {
           "DalamudPackager": "[15.0.0, )",
+          "K4os.Compression.LZ4.Legacy": "[1.3.10, )",
           "Microsoft.Extensions.DependencyInjection": "[10.0.1, )",
           "Microsoft.Extensions.Logging": "[10.0.1, )"
         }
