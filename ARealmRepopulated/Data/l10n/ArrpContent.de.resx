@@ -1506,4 +1506,28 @@
   <data name="ScenarioEditor_Outline_ProximityTrigger_SkipAfterTimeLimit" xml:space="preserve">
     <value>a</value>
   </data>
+  <data name="ListWnd_Scenario_Played_Conditions" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ListWnd_Scenario_Played" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ListWnd_Characters_Group_Broken" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ListWnd_Characters_Group_Broken_Desc" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="ListWnd_Characters_Broken_Desc" xml:space="preserve">
+    <value>a {0}</value>
+  </data>
+  <data name="ListWnd_Characters_Popup_DeleteFile_Desc" xml:space="preserve">
+    <value>a {0}</value>
+  </data>
+  <data name="ListWnd_Characters_Action_DeleteFile_Desc" xml:space="preserve">
+    <value>a</value>
+  </data>
+  <data name="Notification_DeleteFailed" xml:space="preserve">
+    <value>a {0} {1}</value>
+  </data>
 </root>

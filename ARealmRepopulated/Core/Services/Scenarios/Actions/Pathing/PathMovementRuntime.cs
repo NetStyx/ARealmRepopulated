@@ -98,6 +98,7 @@ public class PathMovementRuntime {
     }
 
     public void Reset() {
+        _path.Clear();
         IsUserReady = false;
         _currentDistanceAlongPath = 0f;
         _currentSegmentIndex = 0;

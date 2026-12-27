@@ -4,7 +4,7 @@ using System.Threading;
 
 namespace ARealmRepopulated.Core.Files;
 
-public static class FileExtensions {    
+public static class FileExtensions {
     public static bool IsSamePath(this string path, string otherPath)
         => string.Equals(Path.GetFullPath(path), Path.GetFullPath(otherPath), StringComparison.OrdinalIgnoreCase);
 

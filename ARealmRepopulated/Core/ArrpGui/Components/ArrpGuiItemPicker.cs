@@ -5,11 +5,12 @@ using ARealmRepopulated.Infrastructure;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 using System.Numerics;
+using Glasses = Lumina.Excel.Sheets.Glasses;
 using Item = Lumina.Excel.Sheets.Item;
 
 namespace ARealmRepopulated.Core.ArrpGui.Components;
 
-public readonly record struct ArrpGuiItemPick(ulong ModelKey, Item? Item);
+public readonly record struct ArrpGuiGearPick(ulong ModelKey, Item? Item);
 
 public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, ArrpTranslation loc) {
 
@@ -21,20 +22,21 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
         NpcGear
     }
 
-    private readonly record struct Entry(string Name, string Source, uint Icon, ArrpGuiItemPick Pick);
+    private readonly record struct PickerRow<T>(string Name, SourceFilter? Source, uint Icon, T Value);
 
     private string _search = string.Empty;
     private int _source = (int)SourceFilter.All;
 
-    private List<Entry>? _filteredEntries;
-    private string _filteredSearch = string.Empty;
-    private ItemSlots _filteredSlot = ItemSlots.None;
-    private int _filteredSource = 0;
+    private List<PickerRow<ArrpGuiGearPick>>? _gear;
+    private List<PickerRow<Glasses>>? _glasses;
 
     /// <summary>
-    /// How a model without an item shows up in the editor.
+    /// The name of an item. A model without an item is described by its numbers.
     /// </summary>
-    public static string DescribeModel(ItemSlots slot, ulong modelKey) {
+    public static string Describe(ItemSlots slot, Item? item, ulong modelKey) {
+        if (item is { } known)
+            return known.Name.ToString();
+
         var parts = ItemModelData.DecodeModel(slot, modelKey);
         return slot.IsWeapon()
             ? $"(?) {parts.ModelSet} / {parts.ModelBase} / {parts.ModelVariant}"
@@ -43,11 +45,12 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
 
     public void OpenPopup() {
         _search = string.Empty;
-        _filteredEntries = null;
+        _gear = null;
+        _glasses = null;
         ImGui.OpenPopup(PopupName);
     }
 
-    public bool Popup(ItemSlots slot, ulong currentKey, out ArrpGuiItemPick? pick) {
+    public bool DrawItems(ItemSlots slot, ulong currentModelKey, out ArrpGuiGearPick? pick) {
 
         pick = null;
 
@@ -55,30 +58,69 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
         if (!popup.Success)
             return false;
 
-        if (slot != ItemSlots.Glasses) {
-            ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 6);
-            ImGui.Combo("##ArrpItemPickerSource", ref _source, [loc["ArrpGuiPicker_Filter_All"], loc["ArrpGuiPicker_Item_Source_Items"], loc["ArrpGuiPicker_Item_Source_NpcGear"]], 3);
-            ImGui.SameLine();
+        ImGui.SetNextItemWidth(ImGui.GetFrameHeight() * 6);
+        if (ImGui.Combo("##ArrpItemPickerSource", ref _source, [loc["ArrpGuiPicker_Filter_All"], loc["ArrpGuiPicker_Item_Source_Items"], loc["ArrpGuiPicker_Item_Source_NpcGear"]], 3))
+            _gear = null;
+
+        ImGui.SameLine();
+        if (DrawSearch())
+            _gear = null;
+
+        _gear ??= [.. GetGear(slot).Where(r => r.Name.Contains(_search, StringComparison.OrdinalIgnoreCase))];
+
+        var current = _gear.FindIndex(r => r.Value.ModelKey == currentModelKey);
+        return DrawTable(_gear, current, isNothingSelected: currentModelKey == 0, out pick);
+    }
+
+    public bool DrawGlasses(ushort currentRowId, out Glasses? glasses) {
+
+        glasses = null;
+
+        using var popup = ArrpGuiLayout.Popup(PopupName);
+        if (!popup.Success)
+            return false;
+
+        if (DrawSearch())
+            _glasses = null;
+
+        _glasses ??= [.. itemData.GetNamedGlasses()
+            .Select(g => new PickerRow<Glasses>(g.Name.ToString(), Source: null, (uint)g.Icon, g))
+            .Where(r => r.Name.Contains(_search, StringComparison.OrdinalIgnoreCase))];
+
+        var current = _glasses.FindIndex(r => r.Value.RowId == currentRowId);
+        return DrawTable(_glasses, current, isNothingSelected: currentRowId == 0, out glasses);
+    }
+
+    private IEnumerable<PickerRow<ArrpGuiGearPick>> GetGear(ItemSlots slot) {
+        var source = (SourceFilter)_source;
+
+        if (source != SourceFilter.NpcGear) {
+            foreach (var item in itemData.GetEquippableItems(slot)) {
+                var modelKey = item.GetModelKey(slot);
+                yield return new PickerRow<ArrpGuiGearPick>(Describe(slot, item, modelKey), SourceFilter.Items, item.Icon, new ArrpGuiGearPick(modelKey, item));
+            }
         }
 
+        if (source != SourceFilter.Items) {
+            foreach (var modelKey in itemData.GetNpcOnlyModels(slot)) {
+                yield return new PickerRow<ArrpGuiGearPick>(Describe(slot, item: null, modelKey), SourceFilter.NpcGear, Icon: 0, new ArrpGuiGearPick(modelKey, Item: null));
+            }
+        }
+    }
+
+    private bool DrawSearch() {
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##ArrpItemPickerSearch", loc["ArrpGuiPicker_Search"], ref _search, 64);
+        return ImGui.InputTextWithHint("##ArrpItemPickerSearch", loc["ArrpGuiPicker_Search"], ref _search, 64);
+    }
 
-        if (_filteredEntries == null || _filteredSearch != _search || _filteredSlot != slot || _filteredSource != _source) {
-            _filteredSlot = slot;
-            _filteredSearch = _search;
-            _filteredSource = _source;
-            _filteredEntries = [..
-                GetEntries(slot).Where(e => string.IsNullOrEmpty(_filteredSearch)
-                || e.Name.Contains(_filteredSearch, StringComparison.OrdinalIgnoreCase))
-            ];
-        }
+    private bool DrawTable<T>(List<PickerRow<T>> rows, int current, bool isNothingSelected, out T? picked) where T : struct {
+        picked = null;
 
         var iconSize = new Vector2(ImGui.GetFrameHeight() * 2);
         var rowHeight = iconSize.Y + (ImGui.GetStyle().CellPadding.Y * 2);
         var opening = ImGui.IsWindowAppearing();
 
-        var chosen = false;
+        var isPicked = false;
 
         using (var table = ImRaii.Table("##ArrpItemPickerTable", 2, ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.ScrollY, new Vector2(ImGui.GetFrameHeight() * 24, rowHeight * 8))) {
             if (!table.Success)
@@ -88,26 +130,23 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
             ImGui.TableSetupColumn("##itemPickerSourceCol", ImGuiTableColumnFlags.WidthFixed, ImGui.GetFrameHeight() * 4);
             ImGui.TableSetupScrollFreeze(0, 1);
 
-            if (DrawRow("##ArrpItemPickerNone", loc["ArrpGuiPicker_Item_None"], string.Empty, currentKey == 0, iconSize, () => DrawNoItemIcon(iconSize))) {
+            if (DrawRow("##ArrpItemPickerNone", loc["ArrpGuiPicker_Item_None"], source: null, icon: 0, isNothingSelected, iconSize, hasNoneMark: true)) {
                 ImGui.CloseCurrentPopup();
-                chosen = true;
+                isPicked = true;
             }
 
-            var current = _filteredEntries.FindIndex(e => e.Pick.ModelKey == currentKey);
             if (opening && current >= 0) {
                 ImGui.SetScrollY(current * rowHeight);
             }
 
             var clipper = new ImGuiListClipper();
-            clipper.Begin(_filteredEntries.Count, rowHeight);
+            clipper.Begin(rows.Count, rowHeight);
             while (clipper.Step()) {
                 for (var i = clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
-                    var entry = _filteredEntries[i];
-
-                    if (DrawRow($"##ArrpItemPickerEntry{i}", entry.Name, entry.Source, i == current, iconSize, () => gameIcon.Draw(entry.Icon, iconSize))) {
+                    if (DrawRow($"##ArrpItemPickerEntry{i}", rows[i].Name, rows[i].Source, rows[i].Icon, i == current, iconSize)) {
                         ImGui.CloseCurrentPopup();
-                        pick = entry.Pick;
-                        chosen = true;
+                        picked = rows[i].Value;
+                        isPicked = true;
                     }
                 }
             }
@@ -118,35 +157,10 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
             ImGui.TextWrapped(loc["ArrpGuiPicker_Item_ModelDisclaimer"]);
         }
 
-        return chosen;
+        return isPicked;
     }
 
-    private IEnumerable<Entry> GetEntries(ItemSlots slot) {
-        if (slot == ItemSlots.Glasses) {
-            foreach (var glasses in itemData.GetNamedGlasses()) {
-                yield return new Entry(glasses.Name.ToString(), string.Empty, (uint)glasses.Icon, new ArrpGuiItemPick(glasses.RowId, null));
-            }
-            yield break;
-        }
-
-        var source = (SourceFilter)_filteredSource;
-
-        if (source != SourceFilter.NpcGear) {
-            var itemSource = loc["ArrpGuiPicker_Item_Source_Items"];
-            foreach (var item in itemData.GetEquippableItems(slot)) {
-                yield return new Entry(item.Name.ToString(), itemSource, item.Icon, new ArrpGuiItemPick(item.GetModelKey(slot), item));
-            }
-        }
-
-        if (source != SourceFilter.Items) {
-            var npcSource = loc["ArrpGuiPicker_Item_Source_NpcGear"];
-            foreach (var model in itemData.GetNpcOnlyModels(slot)) {
-                yield return new Entry(DescribeModel(slot, model), npcSource, 0, new ArrpGuiItemPick(model, null));
-            }
-        }
-    }
-
-    private static bool DrawRow(string id, string name, string source, bool selected, Vector2 iconSize, Action drawIcon) {
+    private bool DrawRow(string id, string name, SourceFilter? source, uint icon, bool selected, Vector2 iconSize, bool hasNoneMark = false) {
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
 
@@ -155,20 +169,21 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
 
         var textY = start.Y + ((iconSize.Y - ImGui.GetTextLineHeight()) / 2);
         ImGui.SetCursorPos(start);
-        drawIcon();
+        gameIcon.Draw(icon, iconSize);
+        if (hasNoneMark)
+            gameIcon.DrawNoneMark(iconSize);
         ImGui.SameLine();
         ImGui.SetCursorPosY(textY);
         ImGui.TextUnformatted(name);
 
         ImGui.TableNextColumn();
         ImGui.SetCursorPosY(textY);
-        ImGui.TextDisabled(source);
+        ImGui.TextDisabled(source switch {
+            SourceFilter.Items => loc["ArrpGuiPicker_Item_Source_Items"],
+            SourceFilter.NpcGear => loc["ArrpGuiPicker_Item_Source_NpcGear"],
+            _ => string.Empty
+        });
 
         return clicked;
-    }
-
-    private void DrawNoItemIcon(Vector2 size) {
-        gameIcon.Draw(0, size);
-        gameIcon.DrawNoneMark(size);
     }
 }

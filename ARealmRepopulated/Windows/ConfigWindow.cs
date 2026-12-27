@@ -94,17 +94,17 @@ public partial class ConfigWindow(
         }
     }
 
-    private bool? ScenarioConditionState(ScenarioFileData file) {
-        if (_orchestrator.Orchestrations.FirstOrDefault(o => o.FilePath.IsSamePath(file.FilePath)) is not { } orchestration)
-            return null;
-
-        return orchestration.ConditionTracker.HasConditions ? orchestration.ConditionTracker.AreConditionsMet : null;
-    }
-
     private void DrawScenarioConditionBadge(bool areConditionsMet) {
         ArrpGuiLayout.Badge(Dalamud.Interface.FontAwesomeIcon.Filter,
             areConditionsMet ? ArrpGuiColors.TextColor : ArrpGuiColors.NoteColor,
             loc[areConditionsMet ? "ListWnd_Scenario_ConditionsMet" : "ListWnd_Scenario_ConditionsNotMet"]);
+
+        ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
+    }
+
+    private void DrawScenarioPlayedBadge(bool hasConditions) {
+        ArrpGuiLayout.Badge(FontAwesomeIcon.FlagCheckered, ArrpGuiColors.NoteColor,
+            loc[hasConditions ? "ListWnd_Scenario_Played_Conditions" : "ListWnd_Scenario_Played"]);
 
         ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
     }
@@ -570,19 +570,21 @@ public partial class ConfigWindow(
             ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
         }
 
-        if (_orchestrator.Orchestrations.FirstOrDefault(o => o.FilePath.IsSamePath(s.FilePath)) is { Scenario: { Statistics.IsLoopingTooFast: true } fastLoopingScenario }) {
+        var orchestration = _orchestrator.Orchestrations.FirstOrDefault(o => o.FilePath.IsSamePath(s.FilePath));
+        if (orchestration is { Scenario: { Statistics.IsLoopingTooFast: true } fastLoopingScenario }) {
             ArrpGuiLayout.Badge(FontAwesomeIcon.ExclamationTriangle, ArrpGuiColors.ArrpYellow,
                 loc["ListWnd_Scenario_LoopingTooFast", fastLoopingScenario.Statistics.AverageRunTime.TotalSeconds.ToString("0.00")]);
             ImGui.SameLine(0, ArrpGuiSpacing.InlineIconSpacing);
         }
 
-        var conditionState = ScenarioConditionState(s);
-        if (conditionState.HasValue) {
-            DrawScenarioConditionBadge(conditionState.Value);
+        if (orchestration is { HasPlayed: true }) {
+            DrawScenarioPlayedBadge(orchestration.ConditionTracker.HasConditions);
+        } else if (orchestration is { ConditionTracker.HasConditions: true }) {
+            DrawScenarioConditionBadge(orchestration.ConditionTracker.AreConditionsMet);
         }
 
         var title = s.IsBroken ? s.FileName : s.MetaData.Title;
-        using (ImRaii.PushColor(ImGuiCol.Text, ArrpGuiColors.NoteColor, conditionState == false)) {
+        using (ImRaii.PushColor(ImGuiCol.Text, ArrpGuiColors.NoteColor, orchestration is { CanStart: false })) {
             ImGui.Text(title);
         }
 
@@ -660,7 +662,11 @@ public partial class ConfigWindow(
 
             using (ImRaii.PushColor(ImGuiCol.Button, ImGuiColors.DPSRed)) {
                 if (ImGui.Button(loc["ListWnd_Scenario_Popup_DeleteScenario_Accept"], buttonSize)) {
-                    _fileManager.RemoveScenarioFile(s.FilePath);
+                    try {
+                        _fileManager.RemoveScenarioFile(s.FilePath);
+                    } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                        ShowDeleteFailedNotification(title, ex);
+                    }
                     ImGui.CloseCurrentPopup();
                 }
             }
@@ -670,6 +676,14 @@ public partial class ConfigWindow(
                 ImGui.CloseCurrentPopup();
             }
         }
+    }
+
+    private void ShowDeleteFailedNotification(string name, Exception ex) {
+        log.Warning(ex, "Could not delete {Name}", [name]);
+        notificationManager.AddNotification(new Notification {
+            Type = NotificationType.Warning,
+            Content = loc["Notification_DeleteFailed", name, ex.Message]
+        });
     }
 
     private static bool DrawRowHighlight() {

@@ -45,6 +45,16 @@ public class PathMovementRuntimeTests {
     }
 
     [Fact]
+    public void Reset_AfterCompile_ForgetsThePath() {
+        var runtime = new PathMovementRuntime();
+        runtime.Compile(Points(Vector3.Zero, new Vector3(10f, 0f, 0f))).ShouldBeTrue();
+
+        runtime.Reset();
+
+        runtime.IsPathReady.ShouldBeFalse();
+    }
+
+    [Fact]
     public void RemoveStackedPoints_ConsecutiveDuplicates_KeepsFirstOfEach() {
         var a = new Vector3(0f, 1f, 0f);
         var b = new Vector3(5f, 0f, 0f);

@@ -76,6 +76,12 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
 
     private void TryReadScenarioFile(string pathToFile, bool raiseEvents) {
         var fileInfo = new FileInfo(pathToFile);
+        if (fileInfo.Exists) {
+            fileInfo.WaitForAccessibility();
+            fileInfo.Refresh();
+        }
+
+        using var _ = _filesLock.EnterScope();
         log.Info($"Scenario file changed: {fileInfo.Name}");
 
         try {
@@ -103,7 +109,6 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
             return;
         }
 
-        fileInfo.WaitForAccessibility();
         var migration = migrator.Migrate(File.ReadAllText(fileInfo.FullName))
             ?? throw new InvalidDataException("File is not a valid scenario data format");
 

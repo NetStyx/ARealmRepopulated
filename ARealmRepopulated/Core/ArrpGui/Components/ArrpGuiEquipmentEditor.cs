@@ -85,7 +85,7 @@ public class ArrpGuiEquipmentEditor(
             if (fixedOffhand) {
                 ArrpGuiLayout.Tooltip(loc["ScenarioEditor_ActorData_Appearance_EOffHand_Desc"]);
             }
-            if (itemPicker.Popup(slot, modelKey, out var picked)) {
+            if (itemPicker.DrawItems(slot, modelKey, out var picked)) {
                 if (picked?.Item is { } pickedItem) {
                     appearance.EquipWeapon(slot, pickedItem);
                 } else {
@@ -113,7 +113,7 @@ public class ArrpGuiEquipmentEditor(
             if (DrawItemButton(item?.Icon ?? 0, DescribeItem(slot, item, modelKey), DyeChannels)) {
                 itemPicker.OpenPopup();
             }
-            if (itemPicker.Popup(slot, modelKey, out var picked)) {
+            if (itemPicker.DrawItems(slot, modelKey, out var picked)) {
                 setSelectedEquipmentModel(picked is { } equipment ? new EquipmentModel(equipment.ModelKey) : new EquipmentModel());
                 if (slot == ItemSlots.Head) {
                     appearance.HideHeadgear = appearance.HideHeadgear && picked == null;
@@ -136,8 +136,8 @@ public class ArrpGuiEquipmentEditor(
             if (DrawItemButton((uint)(itemData.GetGlasses(current)?.Icon ?? 0), DescribeGlasses(appearance.Glasses), 0)) {
                 itemPicker.OpenPopup();
             }
-            if (itemPicker.Popup(ItemSlots.Glasses, current, out var picked)) {
-                appearance.Glasses = (ushort)(picked?.ModelKey ?? 0);
+            if (itemPicker.DrawGlasses(current, out var picked)) {
+                appearance.Glasses = (ushort)(picked?.RowId ?? 0);
             }
         });
     }
@@ -181,10 +181,7 @@ public class ArrpGuiEquipmentEditor(
     }
 
     private string DescribeItem(ItemSlots slot, Item? item, ulong modelKey) {
-        if (item is { } known)
-            return known.Name.ToString();
-
-        return modelKey != 0 ? ArrpGuiItemPicker.DescribeModel(slot, modelKey) : loc["ArrpGuiPicker_Item_None"];
+        return modelKey == 0 ? loc["ArrpGuiPicker_Item_None"] : ArrpGuiItemPicker.Describe(slot, item, modelKey);
     }
 
     private string DescribeGlasses(ushort? glassesId) {
