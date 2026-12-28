@@ -1333,7 +1333,7 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Are you sure you want to delete the character '{0}'?</value>
   </data>
   <data name="ListWnd_Characters_Popup_Delete_Used" xml:space="preserve">
-    <value>Scenarios are using this character. Their actors keep the look of the character, but are no longer linked to it.</value>
+    <value>The appearance of this character will be copied into the assigned scenario actors before deleting it.</value>
   </data>
   <data name="ListWnd_Characters_Popup_Delete_Accept" xml:space="preserve">
     <value>Yes</value>
@@ -1516,10 +1516,10 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Waits for you or skips the action.</value>
   </data>
   <data name="ListWnd_Scenario_Played_Conditions" xml:space="preserve">
-    <value>This scenario has played. It plays again once its conditions stop being met and are then met again.</value>
+    <value>This scenario has played and waits for its conditions to restart again.</value>
   </data>
   <data name="ListWnd_Scenario_Played" xml:space="preserve">
-    <value>This scenario has played. It plays again the next time the scenarios of this area are loaded.</value>
+    <value>This scenario is finished.</value>
   </data>
   <data name="ListWnd_Characters_Group_Broken" xml:space="preserve">
     <value>Broken files</value>

@@ -180,9 +180,8 @@ public class ArrpGuiEquipmentEditor(
         return true;
     }
 
-    private string DescribeItem(ItemSlots slot, Item? item, ulong modelKey) {
-        return modelKey == 0 ? loc["ArrpGuiPicker_Item_None"] : ArrpGuiItemPicker.Describe(slot, item, modelKey);
-    }
+    private string DescribeItem(ItemSlots slot, Item? item, ulong modelKey)
+        => modelKey != 0 ? ArrpGuiItemPicker.Describe(slot, item, modelKey) : loc["ArrpGuiPicker_Item_None"];
 
     private string DescribeGlasses(ushort? glassesId) {
         if (glassesId is null or 0)

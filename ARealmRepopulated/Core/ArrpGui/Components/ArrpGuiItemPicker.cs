@@ -22,13 +22,13 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
         NpcGear
     }
 
-    private readonly record struct PickerRow<T>(string Name, SourceFilter? Source, uint Icon, T Value);
+    private readonly record struct PickerEntry<T>(string Name, SourceFilter? Source, uint Icon, T Value);
 
     private string _search = string.Empty;
     private int _source = (int)SourceFilter.All;
 
-    private List<PickerRow<ArrpGuiGearPick>>? _gear;
-    private List<PickerRow<Glasses>>? _glasses;
+    private List<PickerEntry<ArrpGuiGearPick>>? _gear;
+    private List<PickerEntry<Glasses>>? _glasses;
 
     /// <summary>
     /// The name of an item. A model without an item is described by its numbers.
@@ -84,26 +84,26 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
             _glasses = null;
 
         _glasses ??= [.. itemData.GetNamedGlasses()
-            .Select(g => new PickerRow<Glasses>(g.Name.ToString(), Source: null, (uint)g.Icon, g))
+            .Select(g => new PickerEntry<Glasses>(g.Name.ToString(), Source: null, (uint)g.Icon, g))
             .Where(r => r.Name.Contains(_search, StringComparison.OrdinalIgnoreCase))];
 
         var current = _glasses.FindIndex(r => r.Value.RowId == currentRowId);
         return DrawTable(_glasses, current, isNothingSelected: currentRowId == 0, out glasses);
     }
 
-    private IEnumerable<PickerRow<ArrpGuiGearPick>> GetGear(ItemSlots slot) {
+    private IEnumerable<PickerEntry<ArrpGuiGearPick>> GetGear(ItemSlots slot) {
         var source = (SourceFilter)_source;
 
         if (source != SourceFilter.NpcGear) {
             foreach (var item in itemData.GetEquippableItems(slot)) {
                 var modelKey = item.GetModelKey(slot);
-                yield return new PickerRow<ArrpGuiGearPick>(Describe(slot, item, modelKey), SourceFilter.Items, item.Icon, new ArrpGuiGearPick(modelKey, item));
+                yield return new PickerEntry<ArrpGuiGearPick>(Describe(slot, item, modelKey), SourceFilter.Items, item.Icon, new ArrpGuiGearPick(modelKey, item));
             }
         }
 
         if (source != SourceFilter.Items) {
             foreach (var modelKey in itemData.GetNpcOnlyModels(slot)) {
-                yield return new PickerRow<ArrpGuiGearPick>(Describe(slot, item: null, modelKey), SourceFilter.NpcGear, Icon: 0, new ArrpGuiGearPick(modelKey, Item: null));
+                yield return new PickerEntry<ArrpGuiGearPick>(Describe(slot, item: null, modelKey), SourceFilter.NpcGear, Icon: 0, new ArrpGuiGearPick(modelKey, Item: null));
             }
         }
     }
@@ -113,7 +113,7 @@ public class ArrpGuiItemPicker(ArrpItemData itemData, ArrpGuiGameIcon gameIcon, 
         return ImGui.InputTextWithHint("##ArrpItemPickerSearch", loc["ArrpGuiPicker_Search"], ref _search, 64);
     }
 
-    private bool DrawTable<T>(List<PickerRow<T>> rows, int current, bool isNothingSelected, out T? picked) where T : struct {
+    private bool DrawTable<T>(List<PickerEntry<T>> rows, int current, bool isNothingSelected, out T? picked) where T : struct {
         picked = null;
 
         var iconSize = new Vector2(ImGui.GetFrameHeight() * 2);
