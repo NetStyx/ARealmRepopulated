@@ -465,10 +465,18 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
             return;
 
         CurrentAction.ProximityWaitTime += (float)delta.TotalSeconds;
-        if (CurrentAction.ProximityWaitTime > proximityTrigger.TimeLimit) {
-            log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Skipping action '{CurrentAction.Action}', the player did not come close");
-            CurrentAction.IsFinished = true;
+        if (CurrentAction.ProximityWaitTime <= proximityTrigger.TimeLimit)
+            return;
+
+        // TODO: This needs revisiting at a leter refactor. We currently "mask" the sync action by having the IsSync property only returning true when there is no proximity trigger attached.
+        // A behavior that we here then fix again by removing the trigger.
+        if (CurrentAction.Action is ScenarioNpcSyncAction) {
+            CurrentAction.ProximityTrigger = null;
+            return;
         }
+
+        log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Skipping action '{CurrentAction.Action}', the player did not come close");
+        CurrentAction.IsFinished = true;
     }
 
     private void AdvanceTime(TimeSpan delta) {
