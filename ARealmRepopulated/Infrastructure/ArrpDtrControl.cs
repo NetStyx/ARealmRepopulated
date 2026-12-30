@@ -46,7 +46,7 @@ public class ArrpDtrControl(PluginConfig config, ScenarioOrchestrator manager, A
             return;
 
         var activeScenarios = manager.ActiveOrchestrations.Count();
-        var waitingScenarios = manager.Orchestrations.Count - activeScenarios;
+        var waitingScenarios = manager.Orchestrations.Count(o => !o.IsActive && !o.HasPlayed);
 
         switch (manager.Orchestrations.Count) {
             case 0:

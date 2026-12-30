@@ -52,10 +52,15 @@ public class PathMovementComposer {
         return _segments.Count - 1;
     }
 
-    public void Calculate(List<PathSegmentPoint> points, float tension = 0.5f, int samplesPerCurveSegment = 16) {
+    public void Clear() {
         _segments.Clear();
         _cumulativeLengths.Clear();
+        _sourcePoints = [];
         TotalLength = 0f;
+    }
+
+    public void Calculate(List<PathSegmentPoint> points, float tension = 0.5f, int samplesPerCurveSegment = 16) {
+        Clear();
 
         if (points is null || points.Count < 2)
             return;

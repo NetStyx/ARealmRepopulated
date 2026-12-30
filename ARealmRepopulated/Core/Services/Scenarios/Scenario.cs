@@ -124,6 +124,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
     };
 
     private readonly ScenarioTalkTracker _talkTracker = new();
+    private readonly PathMovementRuntime _pathMovementRuntime = new();
 
     private readonly ProximityRange _talkRange = new(radius: 10f);
     private readonly ProximityRange _lookRange = new(radius: 4f);
@@ -367,17 +368,17 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
 
     private void AdvancePathMovement(ScenarioNpcPathAction action, TimeSpan delta) {
 
-        if (!CurrentAction.Pathfinder.IsPathReady) {
+        if (!_pathMovementRuntime.IsPathReady) {
             if (CurrentAction.IsFinished)
                 FinishMovement();
             return;
         }
 
-        Actor.SetMovementMotion(CurrentAction.Pathfinder.CurrentSpeedValue);
+        Actor.SetMovementMotion(_pathMovementRuntime.CurrentSpeedValue);
 
-        if (!CurrentAction.Pathfinder.IsUserReady) {
+        if (!_pathMovementRuntime.IsUserReady) {
             var currentRotation = Actor.GetRotation();
-            var targetRotation = Actor.GetPosition().DirectionTo((Vector3)CurrentAction.Pathfinder.FirstTargetPoint);
+            var targetRotation = Actor.GetPosition().DirectionTo((Vector3)_pathMovementRuntime.FirstTargetPoint);
             if (!RotationExtension.AlmostEqual(currentRotation, targetRotation)) {
                 var rotationStep = NpcActor.TurningSpeed * (float)delta.TotalSeconds;
                 var newRotation = RotationExtension.RotateToward(currentRotation, targetRotation, rotationStep);
@@ -386,14 +387,14 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
                 return;
             }
 
-            CurrentAction.Pathfinder.IsUserReady = true;
+            _pathMovementRuntime.IsUserReady = true;
         }
 
-        CurrentAction.Pathfinder.Update((float)delta.TotalSeconds, out var nextPos, out var yaw);
+        _pathMovementRuntime.Update((float)delta.TotalSeconds, out var nextPos, out var yaw);
         Actor.SetPosition(nextPos);
         Actor.SetRotation(yaw);
 
-        if (CurrentAction.Pathfinder.IsFinished)
+        if (_pathMovementRuntime.IsFinished)
             FinishMovement();
     }
 
@@ -464,10 +465,18 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
             return;
 
         CurrentAction.ProximityWaitTime += (float)delta.TotalSeconds;
-        if (CurrentAction.ProximityWaitTime > proximityTrigger.TimeLimit) {
-            log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Skipping action '{CurrentAction.Action}', the player did not come close");
-            CurrentAction.IsFinished = true;
+        if (CurrentAction.ProximityWaitTime <= proximityTrigger.TimeLimit)
+            return;
+
+        // TODO: This needs revisiting at a leter refactor. We currently "mask" the sync action by having the IsSync property only returning true when there is no proximity trigger attached.
+        // A behavior that we here then fix again by removing the trigger.
+        if (CurrentAction.Action is ScenarioNpcSyncAction) {
+            CurrentAction.ProximityTrigger = null;
+            return;
         }
+
+        log.Debug($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Skipping action '{CurrentAction.Action}', the player did not come close");
+        CurrentAction.IsFinished = true;
     }
 
     private void AdvanceTime(TimeSpan delta) {
@@ -489,7 +498,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
 
         switch (execution.Action) {
             case ScenarioNpcPathAction pathAction:
-                execution.Pathfinder.Reset();
+                _pathMovementRuntime.Reset();
 
                 var firstPoint = pathAction.Points.FirstOrDefault();
                 if (firstPoint != null) {
@@ -497,7 +506,7 @@ public unsafe class ScenarioNpc(IPluginLog log, IObjectTable objectTable) {
                     var pathPoints = pathAction.Points.Select(s => new PathSegmentPoint { Point = s.Point, Speed = PathMovementRuntime.ResolveSpeed(s) }).ToList();
                     pathPoints.Insert(0, new PathSegmentPoint { Point = Actor.GetPosition(), Speed = PathMovementRuntime.ResolveSpeed(firstPoint) });
 
-                    execution.IsFinished = !execution.Pathfinder.Compile(pathPoints, pathAction.Tension, PathMovementIntegrationMode.CrossSingleBoundary);
+                    execution.IsFinished = !_pathMovementRuntime.Compile(pathPoints, pathAction.Tension, PathMovementIntegrationMode.CrossSingleBoundary);
                 } else {
                     log.Warning($"[{Scenario.ScenarioInstance.AsHexString()}] [{CurrentScenarioSegment}] [{Identifier}:{Name}] Skipping path action without points");
                     execution.IsFinished = true;
@@ -574,7 +583,4 @@ public class ScenarioNpcActionExecution {
     public bool IsEmpty { get => Action is ScenarioNpcEmptyAction; }
 
     public required ScenarioNpcAction Action { get; set; }
-
-    public PathMovementRuntime Pathfinder { get; set; } = new PathMovementRuntime();
-
 }

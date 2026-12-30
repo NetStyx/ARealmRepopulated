@@ -258,8 +258,15 @@ public unsafe class ScenarioOrchestrator(
         if (_conditionTimer.Tick(time)) {
             var snapshot = conditionService.TakeSnapshot();
             foreach (var orchestration in Orchestrations) {
+
                 orchestration.ConditionTracker.Evaluate(snapshot);
-                if (!orchestration.IsActive && orchestration.ConditionTracker.AreConditionsMet && TryActivate(orchestration))
+                if (!orchestration.ConditionTracker.AreConditionsMet) {
+                    stateChanged |= orchestration.HasPlayed;
+                    orchestration.HasPlayed = false;
+                    continue;
+                }
+
+                if (!orchestration.IsActive && orchestration.CanStart && TryActivate(orchestration))
                     stateChanged = true;
             }
         }
@@ -299,8 +306,10 @@ public unsafe class ScenarioOrchestrator(
 
             // the run is finished and the scenario is not looping, so we unload it.
             if (!scenario.IsLooping) {
-                pluginLog.Debug("Scenario finished and not looping. Unloading orchestration instance {InstanceName}", [scenario.ScenarioInstance.AsHexString()]);
-                removableList.Add(orchestration);
+                pluginLog.Debug("Scenario finished and not looping. Despawning actors of orchestration instance {InstanceName}", [scenario.ScenarioInstance.AsHexString()]);
+                Deactivate(orchestration);
+                orchestration.HasPlayed = true;
+                stateChanged = true;
                 continue;
             }
 
@@ -381,6 +390,8 @@ public class Orchestration {
     public Scenario? Scenario { get; set; }
 
     public bool IsActive => Scenario != null;
+    public bool CanStart => !HasPlayed && ConditionTracker.AreConditionsMet;
+    public bool HasPlayed { get; set; }
 
     public required ScenarioConditionTracker ConditionTracker { get; init; }
 }

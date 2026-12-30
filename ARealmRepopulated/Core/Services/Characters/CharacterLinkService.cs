@@ -1,6 +1,7 @@
 using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Characters;
 using ARealmRepopulated.Data.Scenarios;
+using System.IO;
 
 namespace ARealmRepopulated.Core.Services.Characters;
 
@@ -19,15 +20,15 @@ public class CharacterLinkService(ScenarioFileManager scenarioFileManager, Chara
     public void Delete(Guid characterId) {
         // Loading applies the character, so storing the unlinked scenario keeps its look in the actors.
         foreach (var file in scenarioFileManager.GetScenarioFiles().Where(f => f.MetaData.CharacterIds.Contains(characterId))) {
-            if (scenarioFileManager.LoadScenarioFile(file) is not { } scenario)
-                continue;
+            var scenario = scenarioFileManager.LoadScenarioFile(file)
+                ?? throw new IOException($"The scenario file '{file.FilePath}' could not be read.");
 
             scenario.Npcs.Where(n => n.CharacterId == characterId).ToList().ForEach(n => n.CharacterId = null);
             scenarioFileManager.StoreScenarioFile(scenario, file.FilePath);
         }
 
-        OnCharacterDeleted?.Invoke(characterId);
         characterFileManager.Remove(characterId);
+        OnCharacterDeleted?.Invoke(characterId);
     }
 
     public bool Import(string exportString) {

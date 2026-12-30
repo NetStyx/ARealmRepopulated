@@ -1,8 +1,9 @@
 using ARealmRepopulated.Data.Appearance;
-using ARealmRepopulated.Data.Supplementals;
 using Dalamud.Plugin.Services;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using LuminaSupplemental.Excel.Model;
+using LuminaSupplemental.Excel.Services;
 
 namespace ARealmRepopulated.Infrastructure;
 
@@ -106,32 +107,30 @@ public class ArrpNpcData(ArrpModelData modelData, IDataManager dataManager) {
         => npc.Race.RowId == 0 && npc.Invisibility == 0 && npc.ModelChara.ValueNullable is { Type: not 1, Model: > 0 };
 
     private IEnumerable<NpcLookup> GetBattleNpcs() {
-        foreach (var (nameId, baseIds) in BNpcLinkParser.Instance.NameIdToBaseIds) {
-            if (nameId == 0)
+        foreach (var link in CsvLoader.LoadResource<BNpcLink>(CsvLoader.BNpcLinkResourceName, includesHeaders: true, out _, out _)) {
+            if (link.BNpcNameId == 0)
                 continue;
 
-            if (_bnpcNameSheet.GetRowOrDefault(nameId) is not { } nameRow)
+            if (_bnpcNameSheet.GetRowOrDefault(link.BNpcNameId) is not { } nameRow)
                 continue;
 
             var name = nameRow.Singular.ToString();
             if (string.IsNullOrWhiteSpace(name))
                 continue;
 
-            foreach (var baseId in baseIds) {
-                if (_bnpcBaseSheet.GetRowOrDefault(baseId) is not { } bnpcBase)
-                    continue;
+            if (_bnpcBaseSheet.GetRowOrDefault(link.BNpcBaseId) is not { } bnpcBase)
+                continue;
 
-                if (bnpcBase.ModelChara.ValueNullable is not { } model)
-                    continue;
+            if (bnpcBase.ModelChara.ValueNullable is not { } model)
+                continue;
 
-                if (model.Type != 1 && model.Model == 0)
-                    continue;
+            if (model.Type != 1 && model.Model == 0)
+                continue;
 
-                if (bnpcBase.BNpcCustomize.RowId == 0 && bnpcBase.NpcEquip.RowId == 0 && bnpcBase.ModelChara.RowId == 0)
-                    continue;
+            if (bnpcBase.BNpcCustomize.RowId == 0 && bnpcBase.NpcEquip.RowId == 0 && bnpcBase.ModelChara.RowId == 0)
+                continue;
 
-                yield return new NpcLookup(name, bnpcBase.RowId, bnpcBase.ModelChara.RowId, model.Type) { BattleNpc = bnpcBase };
-            }
+            yield return new NpcLookup(name, bnpcBase.RowId, bnpcBase.ModelChara.RowId, model.Type) { BattleNpc = bnpcBase };
         }
     }
 }

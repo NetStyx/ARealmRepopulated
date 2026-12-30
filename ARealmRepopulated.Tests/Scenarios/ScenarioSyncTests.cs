@@ -90,6 +90,15 @@ public class ScenarioSyncTests {
     }
 
     [Fact]
+    public void Advance_SyncWithExpiredProximityTrigger_StartsNextSegment() {
+        var triggerUpToOneSecond = new ScenarioNpcActionProximityTrigger { Mode = ScenarioProximityTriggerMode.SkipAfterTimeLimit, TimeLimit = 1 };
+        var syncWithTrigger = new ScenarioNpcSyncAction { Modifiers = [triggerUpToOneSecond] };
+        var scenario = CreateScenario(Actor(Wait(1), syncWithTrigger, Wait(1)), Actor(Wait(1), Sync(), Wait(1)));
+
+        RunUntilFinished(scenario).ShouldNotBeNull().ShouldBe(3, 0.1);
+    }
+
+    [Fact]
     public void Advance_FinishedLoop_StartsOverWithFirstSegment() {
         var actor = Actor(Wait(1), Sync(), Wait(1));
         var scenario = CreateScenario(actor);

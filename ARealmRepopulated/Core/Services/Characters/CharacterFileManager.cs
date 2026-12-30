@@ -9,9 +9,12 @@ using System.Threading;
 
 namespace ARealmRepopulated.Core.Services.Characters;
 
+public sealed record BrokenCharacterFile(string FilePath, string Error);
+
 public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPluginLog log, IFramework framework) : IDisposable {
     private readonly FileSystemWatcherDebouncer _fileSystemWatcher = new();
     private readonly Dictionary<Guid, CharacterFile> _characters = [];
+    private readonly List<BrokenCharacterFile> _brokenFiles = [];
     private readonly Lock _charactersLock = new();
 
     public delegate void CharacterChangedDelegate(Guid characterId);
@@ -46,6 +49,11 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         return [.. _characters.Values.Select(c => c.Character)];
     }
 
+    public List<BrokenCharacterFile> GetBrokenFiles() {
+        using var _ = _charactersLock.EnterScope();
+        return [.. _brokenFiles];
+    }
+
     public bool Contains(Guid characterId) {
         using var _ = _charactersLock.EnterScope();
         return _characters.ContainsKey(characterId);
@@ -69,16 +77,22 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
 
     public void Remove(Guid characterId) {
         string? filePath;
-        using (_charactersLock.EnterScope()) {
+        using (_charactersLock.EnterScope())
             filePath = _characters.TryGetValue(characterId, out var file) ? file.FilePath : null;
-            _characters.Remove(characterId);
-        }
 
-        log.Info($"Removing character {characterId}");
-        if (filePath != null && File.Exists(filePath))
-            File.Delete(filePath);
+        if (filePath != null)
+            RemoveFile(filePath);
+
+        using (_charactersLock.EnterScope())
+            _characters.Remove(characterId);
 
         OnCharacterRemoved?.Invoke(characterId);
+    }
+
+    public void RemoveFile(string filePath) {
+        log.Info($"Removing character file '{filePath}'");
+        if (File.Exists(filePath))
+            File.Delete(filePath);
     }
 
     private void Write(CharacterData character) {
@@ -93,14 +107,24 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
     }
 
     private CharacterData? TryReadCharacterFile(string filePath) {
+        CharacterData? character = null;
+        string? error = null;
         try {
             var fileInfo = new FileInfo(filePath);
             fileInfo.WaitForAccessibility();
-            return JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), JsonOptions.ArrpDefaults);
-        } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) {
+            character = JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), JsonOptions.CharacterFileDefaults)
+                ?? throw new InvalidDataException("File is not a valid character data format");
+        } catch (Exception ex) {
             log.Warning("Could not read character file {FileName}: {Error}", [Path.GetFileName(filePath), ex.Message]);
+            error = ex.Message;
         }
-        return null;
+
+        using var _ = _charactersLock.EnterScope();
+        _brokenFiles.RemoveAll(f => f.FilePath.IsSamePath(filePath));
+        if (error != null)
+            _brokenFiles.Add(new BrokenCharacterFile(filePath, error));
+
+        return character;
     }
 
     private void FileSystemWatcher_Modified(FileSystemEventArgs e) {
@@ -113,6 +137,9 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         using (_charactersLock.EnterScope()) {
             removedIds = [.. _characters.Where(c => c.Value.FilePath.IsSamePath(e.FullPath) && c.Key != character?.Id).Select(c => c.Key)];
             removedIds.ForEach(id => _characters.Remove(id));
+
+            if (!File.Exists(e.FullPath))
+                _brokenFiles.RemoveAll(f => f.FilePath.IsSamePath(e.FullPath));
 
             if (character != null)
                 _characters[character.Id] = new CharacterFile(e.FullPath, character);

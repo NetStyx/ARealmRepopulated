@@ -1,6 +1,7 @@
 using ARealmRepopulated.Core.ArrpGui.Components;
 using ARealmRepopulated.Core.ArrpGui.Style;
 using ARealmRepopulated.Core.IPC;
+using ARealmRepopulated.Core.Services.Characters;
 using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Appearance;
 using ARealmRepopulated.Data.Characters;
@@ -75,6 +76,17 @@ public partial class ConfigWindow {
             ArrpGuiLayout.Tooltip(loc["ListWnd_Characters_Action_OpenFolder_Desc"]);
         });
 
+        var brokenFiles = _characterFileManager.GetBrokenFiles()
+            .OrderBy(f => Path.GetFileName(f.FilePath), StringComparer.InvariantCultureIgnoreCase)
+            .ToList();
+        if (brokenFiles.Count > 0) {
+            using var brokenGroupId = ImRaii.PushId("##brokenFiles");
+            if (DrawCharacterGroupRow(loc["ListWnd_Characters_Group_Broken"], brokenFiles.Count, isBrokenGroup: true)) {
+                using var indent = ImRaii.PushIndent();
+                brokenFiles.ForEach(DrawBrokenCharacterRow);
+            }
+        }
+
         var scenarioFiles = _fileManager.GetScenarioFiles().Where(f => !f.IsBroken).ToList();
         var characters = _characterFileManager.GetCharacters()
             .Where(c => c.GetNameOrDefault().Contains(_searchCharacterText, StringComparison.InvariantCultureIgnoreCase)
@@ -106,7 +118,7 @@ public partial class ConfigWindow {
         }
     }
 
-    private bool DrawCharacterGroupRow(string name, int count) {
+    private bool DrawCharacterGroupRow(string name, int count, bool isBrokenGroup = false) {
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
 
@@ -123,11 +135,68 @@ public partial class ConfigWindow {
         }
         ImGui.SameLine();
         ImGui.SetCursorPosX(startX + ImGui.GetTreeNodeToLabelSpacing());
+        if (isBrokenGroup) {
+            ArrpGuiLayout.Badge(FontAwesomeIcon.ExclamationTriangle, ArrpGuiColors.ArrpRed, loc["ListWnd_Characters_Group_Broken_Desc"]);
+            ImGui.SameLine();
+        }
         ImGui.Text(name);
         ImGui.SameLine();
         ImGui.TextDisabled($"({count})");
 
         return isOpen;
+    }
+
+    private void DrawBrokenCharacterRow(BrokenCharacterFile file) {
+        using var id = ImRaii.PushId(file.FilePath);
+        var fileName = Path.GetFileName(file.FilePath);
+
+        ImGui.TableNextRow();
+        ImGui.TableNextColumn();
+        DrawRowHighlight();
+
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetTreeNodeToLabelSpacing());
+        ImGui.AlignTextToFramePadding();
+        ArrpGuiLayout.Badge(FontAwesomeIcon.ExclamationTriangle, ArrpGuiColors.ArrpRed, loc["ListWnd_Characters_Broken_Desc", file.Error]);
+        ImGui.SameLine();
+        ImGui.Text(fileName);
+
+        ImGui.TableNextColumn();
+        ImGui.TableNextColumn();
+        ImGui.TableNextColumn();
+        using (ImRaii.Disabled())
+            ImGuiComponents.IconButton("##characterEditButton", FontAwesomeIcon.Wrench);
+
+        ImGui.SameLine(0, 5);
+        var deletePopupId = $"{loc["ListWnd_Scenario_Popup_DeleteScenario_Title"]}##ConfirmCharacterDelete";
+        if (ImGuiComponents.IconButton("##characterDeleteButton", FontAwesomeIcon.Trash)) {
+            ImGui.OpenPopup(deletePopupId);
+        }
+        ArrpGuiLayout.Tooltip(loc["ListWnd_Characters_Action_DeleteFile_Desc"]);
+
+        ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
+        using var modal = ArrpGuiLayout.PopupModal(deletePopupId, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings);
+        if (!modal.Success)
+            return;
+
+        ImGui.Dummy(ArrpGuiSpacing.VerticalHeaderSpacing);
+        ImGui.Text(loc["ListWnd_Characters_Popup_DeleteFile_Desc", fileName]);
+        ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
+        ImGui.Separator();
+        ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
+
+        if (ImGui.Button(loc["ListWnd_Characters_Popup_Delete_Accept"], new Vector2(120, 0))) {
+            try {
+                _characterFileManager.RemoveFile(file.FilePath);
+            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                ShowDeleteFailedNotification(fileName, ex);
+            }
+            ImGui.CloseCurrentPopup();
+        }
+        ImGui.SetItemDefaultFocus();
+        ImGui.SameLine();
+        if (ImGui.Button(loc["ListWnd_Characters_Popup_Delete_Decline"], new Vector2(120, 0))) {
+            ImGui.CloseCurrentPopup();
+        }
     }
 
     private void DrawCharacterRow(CharacterData character, List<ScenarioFileData> usedBy) {
@@ -194,7 +263,11 @@ public partial class ConfigWindow {
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
         if (ImGui.Button(loc["ListWnd_Characters_Popup_Delete_Accept"], new Vector2(120, 0))) {
-            _characterLinkService.Delete(character.Id);
+            try {
+                _characterLinkService.Delete(character.Id);
+            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+                ShowDeleteFailedNotification(character.GetNameOrDefault(), ex);
+            }
             ImGui.CloseCurrentPopup();
         }
         ImGui.SetItemDefaultFocus();

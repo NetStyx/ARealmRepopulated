@@ -12,6 +12,10 @@ public static class JsonOptions {
         }
     };
 
+    public static readonly JsonSerializerOptions CharacterFileDefaults = new(ArrpDefaults) {
+        RespectNullableAnnotations = true,
+    };
+
     public static readonly JsonSerializerOptions CharaFileDefaults = new(JsonSerializerDefaults.Web) {
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
