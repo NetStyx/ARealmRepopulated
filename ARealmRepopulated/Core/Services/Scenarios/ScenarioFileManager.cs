@@ -236,11 +236,18 @@ public class ScenarioFileManager(IDalamudPluginInterface pluginInterface, IPlugi
         }
     }
 
-    public void RemoveScenarioFile(string filePath) {
+    public bool RemoveScenario(ScenarioFileData file) {
+        var filePath = file.FilePath;
         log.Info($"Removing scenario file: {filePath}");
-        if (File.Exists(filePath)) {
-            File.Delete(filePath);
+        try {
+            if (File.Exists(filePath)) {
+                File.Delete(filePath);
+            }
+        } catch (Exception ex) {
+            log.Warning(ex, "Failed to delete scenario file '{File}'", [Path.GetFileName(filePath)]);
+            return false;
         }
+        return true;
     }
 
     public void Dispose() {

@@ -9,12 +9,13 @@ using System.Threading;
 
 namespace ARealmRepopulated.Core.Services.Characters;
 
-public sealed record BrokenCharacterFile(string FilePath, string Error);
+public sealed record CharacterFileData(string FileName, string FilePath, CharacterData Character, string? Error = null) {
+    public bool IsBroken => Error != null;
+}
 
 public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPluginLog log, IFramework framework) : IDisposable {
     private readonly FileSystemWatcherDebouncer _fileSystemWatcher = new();
-    private readonly Dictionary<Guid, CharacterFile> _characters = [];
-    private readonly List<BrokenCharacterFile> _brokenFiles = [];
+    private readonly List<CharacterFileData> _characterFiles = [];
     private readonly Lock _charactersLock = new();
 
     public delegate void CharacterChangedDelegate(Guid characterId);
@@ -34,34 +35,32 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         _fileSystemWatcher.OnModified += FileSystemWatcher_Modified;
 
         using (_charactersLock.EnterScope()) {
-            _characters.Clear();
-            foreach (var filePath in Directory.GetFiles(CharacterPath, "*.json", SearchOption.TopDirectoryOnly)) {
-                if (TryReadCharacterFile(filePath) is { } character)
-                    _characters[character.Id] = new CharacterFile(filePath, character);
-            }
+            _characterFiles.Clear();
+            foreach (var filePath in Directory.GetFiles(CharacterPath, "*.json", SearchOption.TopDirectoryOnly).OrderDescending(StringComparer.OrdinalIgnoreCase))
+                TryReadCharacterFile(filePath, raiseEvents: false);
         }
 
         _fileSystemWatcher.EnableRaisingEvents = true;
     }
 
-    public List<CharacterData> GetCharacters() {
+    public List<CharacterFileData> GetCharacterFiles() {
         using var _ = _charactersLock.EnterScope();
-        return [.. _characters.Values.Select(c => c.Character)];
+        return [.. _characterFiles];
     }
 
-    public List<BrokenCharacterFile> GetBrokenFiles() {
+    public List<CharacterData> GetCharacters() {
         using var _ = _charactersLock.EnterScope();
-        return [.. _brokenFiles];
+        return [.. _characterFiles.Where(f => !f.IsBroken).Select(f => f.Character)];
     }
 
     public bool Contains(Guid characterId) {
         using var _ = _charactersLock.EnterScope();
-        return _characters.ContainsKey(characterId);
+        return _characterFiles.Any(f => f.Character.Id == characterId);
     }
 
     public CharacterData? GetCharacter(Guid characterId) {
         using var _ = _charactersLock.EnterScope();
-        return _characters.TryGetValue(characterId, out var file) ? file.Character : null;
+        return _characterFiles.FirstOrDefault(f => f.Character.Id == characterId)?.Character;
     }
 
     public void Save(CharacterData character) {
@@ -75,81 +74,103 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         Write(adopted);
     }
 
-    public void Remove(Guid characterId) {
-        string? filePath;
-        using (_charactersLock.EnterScope())
-            filePath = _characters.TryGetValue(characterId, out var file) ? file.FilePath : null;
+    public bool RemoveCharacter(CharacterFileData file) {
+        log.Info($"Removing character file '{file.FilePath}'");
+        try {
+            if (File.Exists(file.FilePath)) {
+                File.Delete(file.FilePath);
+            }
+        } catch (Exception ex) {
+            log.Warning(ex, "Failed to delete character file '{File}'", [file.FileName]);
+            return false;
+        }
 
-        if (filePath != null)
-            RemoveFile(filePath);
-
-        using (_charactersLock.EnterScope())
-            _characters.Remove(characterId);
-
-        OnCharacterRemoved?.Invoke(characterId);
-    }
-
-    public void RemoveFile(string filePath) {
-        log.Info($"Removing character file '{filePath}'");
-        if (File.Exists(filePath))
-            File.Delete(filePath);
+        RemoveFileEntry(file.FilePath);
+        return true;
     }
 
     private void Write(CharacterData character) {
-        string filePath;
-        using (_charactersLock.EnterScope()) {
-            filePath = _characters.TryGetValue(character.Id, out var existing) ? existing.FilePath : Path.Combine(CharacterPath, $"{character.Id}.json");
-            _characters[character.Id] = new CharacterFile(filePath, character);
-        }
+        using var _ = _charactersLock.EnterScope();
+        var filePath = _characterFiles.FirstOrDefault(f => f.Character.Id == character.Id)?.FilePath ?? Path.Combine(CharacterPath, $"{character.Id}.json");
+        UpdateFileEntry(new CharacterFileData(Path.GetFileName(filePath), filePath, character), raiseEvents: false);
 
         log.Info($"Storing character file '{filePath}'");
         File.WriteAllText(filePath, JsonSerializer.Serialize(character, JsonOptions.ArrpDefaults));
     }
 
-    private CharacterData? TryReadCharacterFile(string filePath) {
-        CharacterData? character = null;
-        string? error = null;
-        try {
-            var fileInfo = new FileInfo(filePath);
+    private void TryReadCharacterFile(string filePath, bool raiseEvents) {
+        var fileInfo = new FileInfo(filePath);
+        if (fileInfo.Exists) {
             fileInfo.WaitForAccessibility();
-            character = JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), JsonOptions.CharacterFileDefaults)
-                ?? throw new InvalidDataException("File is not a valid character data format");
-        } catch (Exception ex) {
-            log.Warning("Could not read character file {FileName}: {Error}", [Path.GetFileName(filePath), ex.Message]);
-            error = ex.Message;
+            fileInfo.Refresh();
         }
 
         using var _ = _charactersLock.EnterScope();
-        _brokenFiles.RemoveAll(f => f.FilePath.IsSamePath(filePath));
-        if (error != null)
-            _brokenFiles.Add(new BrokenCharacterFile(filePath, error));
+        if (!fileInfo.Exists) {
+            RemoveFileEntry(filePath);
+            return;
+        }
 
-        return character;
+        var file = ReadCharacterFile(filePath);
+        var otherFile = _characterFiles.FirstOrDefault(f => f.Character.Id == file.Character.Id && !f.FilePath.IsSamePath(filePath));
+
+        // The other file is read again: after a rename, the entry of its old path can still be in the list.
+        if (otherFile != null && ReadCharacterFile(otherFile.FilePath).Character.Id == file.Character.Id) {
+            log.Warning("Character file '{FileName}' contains the same character as '{OtherFileName}'", [file.FileName, otherFile.FileName]);
+            RemoveFileEntry(filePath);
+            RemoveCharacter(file);
+            return;
+        }
+
+        UpdateFileEntry(file, raiseEvents);
+    }
+
+    private CharacterFileData ReadCharacterFile(string filePath) {
+        var fileInfo = new FileInfo(filePath);
+        try {
+            var character = JsonSerializer.Deserialize<CharacterData>(File.ReadAllText(filePath), JsonOptions.CharacterFileDefaults)
+                ?? throw new InvalidDataException("File is not a valid character data format");
+            return new CharacterFileData(fileInfo.Name, filePath, character);
+        } catch (Exception ex) {
+            log.Warning("Could not read character file {FileName}: {Error}", [fileInfo.Name, ex.Message]);
+            return new CharacterFileData(fileInfo.Name, filePath, new CharacterData(), ex.Message);
+        }
+    }
+
+    private void UpdateFileEntry(CharacterFileData file, bool raiseEvents) {
+        using var _ = _charactersLock.EnterScope();
+        var previousFile = _characterFiles.FirstOrDefault(f => f.FilePath.IsSamePath(file.FilePath));
+
+        // An entry with the same id and another path is outdated, for example after a rename.
+        _characterFiles.RemoveAll(f => f.FilePath.IsSamePath(file.FilePath) || f.Character.Id == file.Character.Id);
+        _characterFiles.Add(file);
+
+        if (!raiseEvents)
+            return;
+
+        framework.RunOnTick(() => {
+            // Both events reload the scenarios using the character, so an edit raises only the second one.
+            if (previousFile is { IsBroken: false } && previousFile.Character.Id != file.Character.Id)
+                OnCharacterRemoved?.Invoke(previousFile.Character.Id);
+
+            if (!file.IsBroken)
+                OnCharacterChanged?.Invoke(file.Character.Id);
+        });
+    }
+
+    private void RemoveFileEntry(string filePath) {
+        using var _ = _charactersLock.EnterScope();
+        if (_characterFiles.FirstOrDefault(f => f.FilePath.IsSamePath(filePath)) is not { } file)
+            return;
+
+        _characterFiles.Remove(file);
+        if (!file.IsBroken)
+            framework.RunOnTick(() => OnCharacterRemoved?.Invoke(file.Character.Id));
     }
 
     private void FileSystemWatcher_Modified(FileSystemEventArgs e) {
-        if (!Path.GetExtension(e.FullPath).Equals(".json", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        var character = File.Exists(e.FullPath) ? TryReadCharacterFile(e.FullPath) : null;
-
-        List<Guid> removedIds;
-        using (_charactersLock.EnterScope()) {
-            removedIds = [.. _characters.Where(c => c.Value.FilePath.IsSamePath(e.FullPath) && c.Key != character?.Id).Select(c => c.Key)];
-            removedIds.ForEach(id => _characters.Remove(id));
-
-            if (!File.Exists(e.FullPath))
-                _brokenFiles.RemoveAll(f => f.FilePath.IsSamePath(e.FullPath));
-
-            if (character != null)
-                _characters[character.Id] = new CharacterFile(e.FullPath, character);
-        }
-
-        framework.RunOnTick(() => {
-            removedIds.ForEach(id => OnCharacterRemoved?.Invoke(id));
-            if (character != null)
-                OnCharacterChanged?.Invoke(character.Id);
-        });
+        if (Path.GetExtension(e.FullPath).Equals(".json", StringComparison.OrdinalIgnoreCase))
+            TryReadCharacterFile(e.FullPath, raiseEvents: true);
     }
 
     public void Dispose() {
@@ -158,6 +179,4 @@ public class CharacterFileManager(IDalamudPluginInterface pluginInterface, IPlug
         _fileSystemWatcher.Dispose();
         GC.SuppressFinalize(this);
     }
-
-    private sealed record CharacterFile(string FilePath, CharacterData Character);
 }

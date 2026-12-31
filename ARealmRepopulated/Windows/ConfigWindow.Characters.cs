@@ -1,6 +1,7 @@
 using ARealmRepopulated.Core.ArrpGui.Components;
 using ARealmRepopulated.Core.ArrpGui.Style;
 using ARealmRepopulated.Core.IPC;
+using ARealmRepopulated.Core.Notifications;
 using ARealmRepopulated.Core.Services.Characters;
 using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Appearance;
@@ -76,8 +77,10 @@ public partial class ConfigWindow {
             ArrpGuiLayout.Tooltip(loc["ListWnd_Characters_Action_OpenFolder_Desc"]);
         });
 
-        var brokenFiles = _characterFileManager.GetBrokenFiles()
-            .OrderBy(f => Path.GetFileName(f.FilePath), StringComparer.InvariantCultureIgnoreCase)
+        var allCharacterFiles = _characterFileManager.GetCharacterFiles();
+        var brokenFiles = allCharacterFiles
+            .Where(f => f.IsBroken)
+            .OrderBy(f => f.FileName, StringComparer.InvariantCultureIgnoreCase)
             .ToList();
         if (brokenFiles.Count > 0) {
             using var brokenGroupId = ImRaii.PushId("##brokenFiles");
@@ -87,34 +90,35 @@ public partial class ConfigWindow {
             }
         }
 
-        var scenarioFiles = _fileManager.GetScenarioFiles().Where(f => !f.IsBroken).ToList();
-        var characters = _characterFileManager.GetCharacters()
-            .Where(c => c.GetNameOrDefault().Contains(_searchCharacterText, StringComparison.InvariantCultureIgnoreCase)
-                || c.Group.Contains(_searchCharacterText, StringComparison.InvariantCultureIgnoreCase))
-            .OrderBy(c => c.GetNameOrDefault(), StringComparer.InvariantCultureIgnoreCase)
+        var scenarioFiles = _scenarioFileManager.GetScenarioFiles().Where(f => !f.IsBroken).ToList();
+        var characterFiles = allCharacterFiles
+            .Where(f => !f.IsBroken)
+            .Where(f => f.Character.GetNameOrDefault().Contains(_searchCharacterText, StringComparison.InvariantCultureIgnoreCase)
+                || f.Character.Group.Contains(_searchCharacterText, StringComparison.InvariantCultureIgnoreCase))
+            .OrderBy(f => f.Character.GetNameOrDefault(), StringComparer.InvariantCultureIgnoreCase)
             .ToList();
 
-        DrawCharacterGroupLevel(characters, 0, scenarioFiles);
+        DrawCharacterGroupLevel(characterFiles, 0, scenarioFiles);
     }
 
-    private void DrawCharacterGroupLevel(List<CharacterData> characters, int depth, List<ScenarioFileData> scenarioFiles) {
-        var groups = characters
-            .Where(c => ArrpEntityExtensions.Segments(c.Group).Length > depth)
-            .GroupBy(c => ArrpEntityExtensions.Segments(c.Group)[depth], StringComparer.InvariantCultureIgnoreCase)
+    private void DrawCharacterGroupLevel(List<CharacterFileData> characterFiles, int depth, List<ScenarioFileData> scenarioFiles) {
+        var groups = characterFiles
+            .Where(f => ArrpEntityExtensions.Segments(f.Character.Group).Length > depth)
+            .GroupBy(f => ArrpEntityExtensions.Segments(f.Character.Group)[depth], StringComparer.InvariantCultureIgnoreCase)
             .OrderBy(g => g.Key, StringComparer.InvariantCultureIgnoreCase);
 
         foreach (var group in groups) {
-            var groupCharacters = group.ToList();
+            var groupFiles = group.ToList();
             using var id = ImRaii.PushId(group.Key);
-            if (!DrawCharacterGroupRow(group.Key, groupCharacters.Count))
+            if (!DrawCharacterGroupRow(group.Key, groupFiles.Count))
                 continue;
 
             using var indent = ImRaii.PushIndent();
-            DrawCharacterGroupLevel(groupCharacters, depth + 1, scenarioFiles);
+            DrawCharacterGroupLevel(groupFiles, depth + 1, scenarioFiles);
         }
 
-        foreach (var character in characters.Where(c => ArrpEntityExtensions.Segments(c.Group).Length == depth)) {
-            DrawCharacterRow(character, [.. scenarioFiles.Where(f => f.MetaData.CharacterIds.Contains(character.Id))]);
+        foreach (var characterFile in characterFiles.Where(f => ArrpEntityExtensions.Segments(f.Character.Group).Length == depth)) {
+            DrawCharacterRow(characterFile, [.. scenarioFiles.Where(f => f.MetaData.CharacterIds.Contains(characterFile.Character.Id))]);
         }
     }
 
@@ -146,9 +150,8 @@ public partial class ConfigWindow {
         return isOpen;
     }
 
-    private void DrawBrokenCharacterRow(BrokenCharacterFile file) {
+    private void DrawBrokenCharacterRow(CharacterFileData file) {
         using var id = ImRaii.PushId(file.FilePath);
-        var fileName = Path.GetFileName(file.FilePath);
 
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
@@ -156,9 +159,9 @@ public partial class ConfigWindow {
 
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetTreeNodeToLabelSpacing());
         ImGui.AlignTextToFramePadding();
-        ArrpGuiLayout.Badge(FontAwesomeIcon.ExclamationTriangle, ArrpGuiColors.ArrpRed, loc["ListWnd_Characters_Broken_Desc", file.Error]);
+        ArrpGuiLayout.Badge(FontAwesomeIcon.ExclamationTriangle, ArrpGuiColors.ArrpRed, loc["ListWnd_Characters_Broken_Desc", file.Error!]);
         ImGui.SameLine();
-        ImGui.Text(fileName);
+        ImGui.Text(file.FileName);
 
         ImGui.TableNextColumn();
         ImGui.TableNextColumn();
@@ -179,16 +182,14 @@ public partial class ConfigWindow {
             return;
 
         ImGui.Dummy(ArrpGuiSpacing.VerticalHeaderSpacing);
-        ImGui.Text(loc["ListWnd_Characters_Popup_DeleteFile_Desc", fileName]);
+        ImGui.Text(loc["ListWnd_Characters_Popup_DeleteFile_Desc", file.FileName]);
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
         ImGui.Separator();
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
         if (ImGui.Button(loc["ListWnd_Characters_Popup_Delete_Accept"], new Vector2(120, 0))) {
-            try {
-                _characterFileManager.RemoveFile(file.FilePath);
-            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-                ShowDeleteFailedNotification(fileName, ex);
+            if (!_characterFileManager.RemoveCharacter(file)) {
+                notificationManager.Warning(loc["Notification_DeleteFailed", file.FileName]);
             }
             ImGui.CloseCurrentPopup();
         }
@@ -199,7 +200,8 @@ public partial class ConfigWindow {
         }
     }
 
-    private void DrawCharacterRow(CharacterData character, List<ScenarioFileData> usedBy) {
+    private void DrawCharacterRow(CharacterFileData file, List<ScenarioFileData> usedBy) {
+        var character = file.Character;
         using var id = ImRaii.PushId(character.Id.ToString());
         var usedByTitles = usedBy.Select(f => f.MetaData.Title).Order(StringComparer.InvariantCultureIgnoreCase).ToList();
 
@@ -263,11 +265,12 @@ public partial class ConfigWindow {
         ImGui.Dummy(ArrpGuiSpacing.VerticalComponentSpacing);
 
         if (ImGui.Button(loc["ListWnd_Characters_Popup_Delete_Accept"], new Vector2(120, 0))) {
-            try {
-                _characterLinkService.Delete(character.Id);
-            } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-                ShowDeleteFailedNotification(character.GetNameOrDefault(), ex);
+            if (!_characterLinkService.Delete(file)) {
+                var characterName = character.GetNameOrDefault();
+                log.Warning("Failed to delete character '{Name}'", [characterName]);
+                notificationManager.Warning(loc["Notification_DeleteFailed", characterName]);
             }
+
             ImGui.CloseCurrentPopup();
         }
         ImGui.SetItemDefaultFocus();

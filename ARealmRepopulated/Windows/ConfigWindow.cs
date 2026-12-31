@@ -3,6 +3,7 @@ using ARealmRepopulated.Core.ArrpGui.Components;
 using ARealmRepopulated.Core.ArrpGui.Style;
 using ARealmRepopulated.Core.Files;
 using ARealmRepopulated.Core.l10n;
+using ARealmRepopulated.Core.Notifications;
 using ARealmRepopulated.Core.Services.Changelog;
 using ARealmRepopulated.Core.Services.Characters;
 using ARealmRepopulated.Core.Services.Scenarios;
@@ -37,7 +38,7 @@ public partial class ConfigWindow(
     ChangelogService changelogService,
     ArrpTranslation loc,
     PluginConfig _config,
-    ScenarioFileManager _fileManager,
+    ScenarioFileManager _scenarioFileManager,
     ScenarioOrchestrator _orchestrator,
     CharacterFileManager _characterFileManager,
     CharacterLinkService _characterLinkService,
@@ -111,7 +112,7 @@ public partial class ConfigWindow(
 
     private void DrawScenarioObjectConsumption() {
         var totalLoadedScenarios = _orchestrator.ActiveOrchestrations.Count();
-        var totalEnabledScenarios = _fileManager.GetScenarioFiles().Count(s => s.MetaData.Enabled && eventService.CurrentLocation.IsInSameLocation(s.MetaData.Location));
+        var totalEnabledScenarios = _scenarioFileManager.GetScenarioFiles().Count(s => s.MetaData.Enabled && eventService.CurrentLocation.IsInSameLocation(s.MetaData.Location));
 
         var totalLoadedNpcs = _orchestrator.ActiveOrchestrations.Sum(o => o.Scenario!.Npcs.Count);
         var softLimit = _config.ActorSoftLimit;
@@ -444,7 +445,7 @@ public partial class ConfigWindow(
 
                 ImGui.SameLine(0, 5);
                 if (ImGuiComponents.IconButton(FontAwesomeIcon.FolderOpen)) {
-                    var targetPath = _fileManager.ScenarioPath;
+                    var targetPath = _scenarioFileManager.ScenarioPath;
                     if (!Directory.Exists(targetPath))
                         Directory.CreateDirectory(targetPath);
 
@@ -455,7 +456,7 @@ public partial class ConfigWindow(
                     ImGui.SetTooltip(loc["ListWnd_Scenario_Action_OpenFolder_Desc"]);
             });
 
-            var allScenarioFiles = _fileManager.GetScenarioFiles();
+            var allScenarioFiles = _scenarioFileManager.GetScenarioFiles();
             var brokenFiles = allScenarioFiles
                 .Where(s => s.IsBroken)
                 .OrderBy(s => s.FileName)
@@ -662,10 +663,9 @@ public partial class ConfigWindow(
 
             using (ImRaii.PushColor(ImGuiCol.Button, ImGuiColors.DPSRed)) {
                 if (ImGui.Button(loc["ListWnd_Scenario_Popup_DeleteScenario_Accept"], buttonSize)) {
-                    try {
-                        _fileManager.RemoveScenarioFile(s.FilePath);
-                    } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
-                        ShowDeleteFailedNotification(title, ex);
+                    if (!_scenarioFileManager.RemoveScenario(s)) {
+                        log.Warning("Failed to delete scenario '{Name}'", [title]);
+                        notificationManager.Warning(loc["Notification_DeleteFailed", title]);
                     }
                     ImGui.CloseCurrentPopup();
                 }
@@ -676,14 +676,6 @@ public partial class ConfigWindow(
                 ImGui.CloseCurrentPopup();
             }
         }
-    }
-
-    private void ShowDeleteFailedNotification(string name, Exception ex) {
-        log.Warning(ex, "Could not delete {Name}", [name]);
-        notificationManager.AddNotification(new Notification {
-            Type = NotificationType.Warning,
-            Content = loc["Notification_DeleteFailed", name, ex.Message]
-        });
     }
 
     private static bool DrawRowHighlight() {
@@ -701,11 +693,11 @@ public partial class ConfigWindow(
     }
 
     private void SetScenarioEnabled(ScenarioFileData s, bool enabled) {
-        if (_fileManager.LoadScenarioFile(s.FilePath) is not { } file)
+        if (_scenarioFileManager.LoadScenarioFile(s.FilePath) is not { } file)
             return;
 
         file.Enabled = enabled;
-        _fileManager.StoreScenarioFile(file, s.FilePath);
+        _scenarioFileManager.StoreScenarioFile(file, s.FilePath);
     }
 
     private readonly record struct GroupedScenarioFile(ScenarioFileData File, string[] Segments);

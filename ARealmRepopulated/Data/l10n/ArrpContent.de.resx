@@ -1528,6 +1528,6 @@
     <value>a</value>
   </data>
   <data name="Notification_DeleteFailed" xml:space="preserve">
-    <value>a {0} {1}</value>
+    <value>a {0}</value>
   </data>
 </root>

@@ -1,14 +1,14 @@
 using ARealmRepopulated.Core.Services.Scenarios;
 using ARealmRepopulated.Data.Characters;
 using ARealmRepopulated.Data.Scenarios;
-using System.IO;
+using Dalamud.Plugin.Services;
 
 namespace ARealmRepopulated.Core.Services.Characters;
 
 /// <summary>
 /// Owns the rules that span characters and the scenarios linking to them.
 /// </summary>
-public class CharacterLinkService(ScenarioFileManager scenarioFileManager, CharacterFileManager characterFileManager) {
+public class CharacterLinkService(ScenarioFileManager scenarioFileManager, CharacterFileManager characterFileManager, IPluginLog log) {
     private readonly CharacterData _missingCharacterTemplate = new();
 
     public delegate void CharacterDeletedDelegate(Guid characterId);
@@ -17,18 +17,29 @@ public class CharacterLinkService(ScenarioFileManager scenarioFileManager, Chara
     public ICharacterDefinition ResolveDefinition(ScenarioNpcData npc)
         => npc.CharacterId is { } id && !characterFileManager.Contains(id) ? _missingCharacterTemplate.Copy() : npc;
 
-    public void Delete(Guid characterId) {
+    public bool Delete(CharacterFileData characterFile) {
+        var characterId = characterFile.Character.Id;
+
         // Loading applies the character, so storing the unlinked scenario keeps its look in the actors.
         foreach (var file in scenarioFileManager.GetScenarioFiles().Where(f => f.MetaData.CharacterIds.Contains(characterId))) {
-            var scenario = scenarioFileManager.LoadScenarioFile(file)
-                ?? throw new IOException($"The scenario file '{file.FilePath}' could not be read.");
+            var scenario = scenarioFileManager.LoadScenarioFile(file);
+            if (scenario is null)
+                return false;
 
             scenario.Npcs.Where(n => n.CharacterId == characterId).ToList().ForEach(n => n.CharacterId = null);
-            scenarioFileManager.StoreScenarioFile(scenario, file.FilePath);
+            try {
+                scenarioFileManager.StoreScenarioFile(scenario, file.FilePath);
+            } catch (Exception ex) {
+                log.Warning(ex, "Failed to unlink character '{CharacterId}' from scenario file '{File}'", [characterId, file.FileName]);
+                return false;
+            }
         }
 
-        characterFileManager.Remove(characterId);
+        if (!characterFileManager.RemoveCharacter(characterFile))
+            return false;
+
         OnCharacterDeleted?.Invoke(characterId);
+        return true;
     }
 
     public bool Import(string exportString) {

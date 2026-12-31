@@ -1539,8 +1539,6 @@ This might impact performance. Ensure that the actions are valid for the actor o
     <value>Delete this file</value>
   </data>
   <data name="Notification_DeleteFailed" xml:space="preserve">
-    <value>Unable to delete '{0}'.
-
-{1}</value>
+    <value>Unable to delete '{0}'.</value>
   </data>
 </root>
